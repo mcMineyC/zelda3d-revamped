@@ -337,7 +337,8 @@ function ShadingTour([string]$game, [string]$dump) {
                 }
                 Write-Host "  $game $number is $($place.name)"
                 $result.places += , (Shade $run "$game-$number")
-                if (-not (WasShaded)) { throw "no scene was shaded at $($place.name): the rest would show nothing" }
+                # The first alone may have been entered in the dark.
+                if ($number -ge 2 -and -not (WasShaded)) { throw "no scene was shaded up to $($place.name): the rest would show nothing" }
             } else { Write-Host "  $game $number, $($place.name): $asked" }
             Progress @{ done = $progress.done + 1 }
         }
