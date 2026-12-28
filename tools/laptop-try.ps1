@@ -1,11 +1,13 @@
 # Runs one part of laptop-test.ps1 on a build that is not published: fetched from a folder of its
 # own on the machine that builds, tested in a folder of its own here, the results sent back there.
 # The agent's builds, the player's game and RecompLauncher's are left as they are.
-#   powershell -ExecutionPolicy Bypass -File laptop-try.ps1 [-Dumps <folder>]
+#   powershell -ExecutionPolicy Bypass -File laptop-try.ps1 [-Server <user@host>] [-Dumps <folder>]
 param(
     # Where the agent keeps its key and the server's name.
     [string]$Agent = (Join-Path $env:USERPROFILE 'z3d-agent'),
     [string]$Dumps = '',
+    # user@host of the machine that builds; else as the agent kept it.
+    [string]$Server = '',
     [string]$Remote = 'z3d-shading/try',
     [string]$Only = 'shading',
     [int]$Port = 22
@@ -13,7 +15,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding $false
 $key = Join-Path $Agent 'key'
-$server = (Get-Content -Raw (Join-Path $Agent 'server.txt')).Trim()
+if (-not (Test-Path $key)) { throw "no key in $Agent; is the agent's folder another? -Agent <folder>" }
+if (-not $Server) {
+    $kept = Join-Path $Agent 'server.txt'
+    if (-not (Test-Path $kept)) { throw 'which machine builds? -Server <user@host>' }
+    $Server = (Get-Content -Raw $kept).Trim()
+}
 $place = Join-Path $Agent 'try'
 New-Item -ItemType Directory -Force $place | Out-Null
 
