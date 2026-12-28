@@ -50,14 +50,70 @@ if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
 Expand-Archive -Path $zip -DestinationPath $unpacked
 $app = (Get-ChildItem -Directory $unpacked | Where-Object { Test-Path (Join-Path $_.FullName 'kit') } | Select-Object -First 1).FullName
 
-Push-Location $place
+$work = Join-Path $place 'z3d-test'
 $said = Join-Path $place 'test.log'
+$sent = @{}
+# Sends what changed since the last time; false when the line to the server is down for now.
+function SendNew {
+    $files = @{ 'test.log' = $said; 'test-errors.log' = "$said.errors"; 'core-now.log' = Join-Path $work 'user/Azahar/log/z3d_core.log' }
+    $made = Get-ChildItem -Directory $work -Filter 'results-*' -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $began } | Sort-Object Name | Select-Object -Last 1
+    if ($made) { Get-ChildItem -File $made.FullName | ForEach-Object { $files[$_.Name] = $_.FullName } }
+    $commands = @(); $sizes = @{}
+    foreach ($name in $files.Keys) {
+        if (-not (Test-Path $files[$name])) { continue }
+        $size = (Get-Item $files[$name]).Length
+        if ($size -eq 0 -or $sent[$name] -eq $size) { continue }
+        # The test still holds the file open.
+        $copy = Join-Path $outbox $name
+        $from = New-Object IO.FileStream $files[$name], 'Open', 'Read', 'ReadWrite'
+        $to = [IO.File]::Create($copy)
+        try { $from.CopyTo($to) } finally { $to.Dispose(); $from.Dispose() }
+        $commands += "put $(Local $copy) $Remote/results/$name"
+        $sizes[$name] = (Get-Item $copy).Length
+    }
+    if (-not $commands.Count) { return $true }
+    try { Transfer $commands } catch { return $false }
+    foreach ($name in $sizes.Keys) { $sent[$name] = $sizes[$name] }
+    return $true
+}
+
+$outbox = Join-Path $place 'outbox'
+if (Test-Path $outbox) { Remove-Item -Recurse -Force $outbox }
+New-Item -ItemType Directory -Force $outbox | Out-Null
+$began = Get-Date
+if ($Dumps.EndsWith('\')) { $Dumps += '.' }
+$words = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $place 'laptop-test.ps1')`" -App `"$app`" -Dumps `"$Dumps`" -Only $Only"
+$test = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $words -WorkingDirectory $place -PassThru -NoNewWindow `
+    -RedirectStandardOutput $said -RedirectStandardError "$said.errors"
+# Held, or its exit status is lost.
+$null = $test.Handle
+Write-Host 'The test runs; its frame times and pictures are sent as they come. Ctrl+C ends it.'
+$shown = 0
+function ShowNew {
+    $stream = New-Object IO.FileStream $said, 'Open', 'Read', 'ReadWrite'
+    try { $lines = @((New-Object IO.StreamReader $stream).ReadToEnd() -split "`r?`n") } finally { $stream.Dispose() }
+    # The last may be half written.
+    for (; $script:shown -lt $lines.Count - 1; $script:shown++) { Write-Host $lines[$script:shown] }
+}
 try {
-    if ($Dumps.EndsWith('\')) { $Dumps += '.' }
-    & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File (Join-Path $place 'laptop-test.ps1') -App $app -Dumps $Dumps -Only $Only | Tee-Object -FilePath $said
-} finally { Pop-Location }
-$result = Get-ChildItem -File (Join-Path $place 'z3d-test') -Filter 'results-*.zip' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
-$send = @("put $(Local $said) $Remote/results/test.log")
-if ($result) { $send += "put $(Local $result.FullName) $Remote/results/$($result.Name)" }
-Transfer $send
-Write-Host 'Done; the results are sent.'
+    while (-not $test.WaitForExit(3000)) {
+        ShowNew
+        $null = SendNew
+    }
+    ShowNew
+} finally {
+    if (-not $test.HasExited) {
+        # The game goes with it.
+        if ($env:OS -eq 'Windows_NT') { & taskkill /PID $test.Id /T /F | Out-Null } else { $test.Kill($true) }
+        Start-Sleep -Seconds 1
+    }
+    $ended = if ($test.HasExited) { $test.ExitCode } else { 'unknown' }
+    [IO.File]::WriteAllText((Join-Path $outbox 'done.txt'), "exit $ended`n", $utf8)
+    $all = $false
+    for ($try = 1; $try -le 5 -and -not $all; $try++) {
+        $all = SendNew
+        if (-not $all) { Start-Sleep -Seconds 5 }
+    }
+    if ($all) { Transfer @("put $(Local (Join-Path $outbox 'done.txt')) $Remote/results/done.txt"); Write-Host 'Done; the results are sent.' }
+    else { Write-Host "The results could not all be sent; they are in $work" }
+}
