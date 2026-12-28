@@ -84,7 +84,8 @@ public:
   [[nodiscard]] bool frameInterpolation() const;
   // Whether the app listens for the ocarina's songs in the microphone (ocarina_listener.hpp).
   [[nodiscard]] bool ocarinaMicrophone() const;
-  // Writes the patch's switches into the running game's options block and sets the pad's.
+  // Writes the patch's switches into the running game's options block, and sets the pad's and the
+  // shading of its 3D scenes.
   void apply(Emulator &emulator, PadInput &pad) const;
 
 private:

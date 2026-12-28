@@ -3,6 +3,7 @@
 #include "emulator.hpp"
 #include "pad_input.hpp"
 
+#include "common/settings.h"
 #include "core/3ds.h"
 
 #include <lucent/json.h>
@@ -26,6 +27,7 @@ namespace {
 constexpr const char *kTexturesId = "textures";
 constexpr const char *kWidescreenId = "widescreen";
 constexpr const char *kResolutionId = "resolution";
+constexpr const char *kShadingId = "shading";
 // "Auto" (the launch's scale), then 1x to this.
 constexpr uint8_t kMaxResolution = 10;
 constexpr const char *kHudSizeId = "hud_size";
@@ -61,6 +63,49 @@ constexpr std::array kQualities{Quality{"Low", {2, 0, 0, 0}}, Quality{"Medium", 
                                 Quality{"High", {0, 1, 1, 1}}, Quality{"Ultra", {8, 1, 1, 1}}};
 // The choice after the presets: the options are at none of them.
 constexpr size_t kCustomQuality = kQualities.size();
+
+// How each game's 3D scenes are shaded by the shading's choices after "Original", which leaves them
+// alone. Majora's Mask is the darker game, and is shaded further.
+struct Shading {
+  const char *label;
+  Settings::SceneShading ocarina;
+  Settings::SceneShading majora;
+};
+constexpr std::array kShadings{Shading{.label = "Enhanced",
+                                       .ocarina = {.occlusion = 0.65F,
+                                                   .shadow = 0.55F,
+                                                   .relief = 0.22F,
+                                                   .glow = 0.25F,
+                                                   .contrast = 0.12F,
+                                                   .saturation = 1.04F,
+                                                   .tone = 0.25F,
+                                                   .vignette = 0.0F},
+                                       .majora = {.occlusion = 0.75F,
+                                                  .shadow = 0.6F,
+                                                  .relief = 0.26F,
+                                                  .glow = 0.35F,
+                                                  .contrast = 0.18F,
+                                                  .saturation = 1.0F,
+                                                  .tone = 0.4F,
+                                                  .vignette = 0.08F}},
+                               Shading{.label = "Moody",
+                                       .ocarina = {.occlusion = 0.9F,
+                                                   .shadow = 0.8F,
+                                                   .relief = 0.34F,
+                                                   .glow = 0.45F,
+                                                   .contrast = 0.3F,
+                                                   .saturation = 0.96F,
+                                                   .tone = 0.6F,
+                                                   .vignette = 0.16F},
+                                       .majora = {.occlusion = 1.0F,
+                                                  .shadow = 0.9F,
+                                                  .relief = 0.42F,
+                                                  .glow = 0.65F,
+                                                  .contrast = 0.42F,
+                                                  .saturation = 0.9F,
+                                                  .tone = 1.0F,
+                                                  .vignette = 0.28F}}};
+constexpr std::string_view kMajoraTitle = "0004000000125500";
 
 std::vector<std::string> switchChoices() {
   return {"Off", "On"};
@@ -196,6 +241,16 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
     resolution.choices.push_back(std::format("{}x ({}p)", scale, scale * Core::kScreenTopHeight));
   }
   items_.push_back(std::move(resolution));
+  Option shading;
+  shading.id = kShadingId;
+  shading.label = "Shading";
+  shading.category = kDisplay;
+  shading.group = kPictureGroup;
+  shading.choices.emplace_back("Original");
+  for (const Shading &each : kShadings) {
+    shading.choices.emplace_back(each.label);
+  }
+  items_.push_back(std::move(shading));
   if (hud) {
     Option size;
     size.id = kHudSizeId;
@@ -372,7 +427,15 @@ void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
   }
   pad.scaleMouse(mouseScale);
   // The manifest sits in the mod folder named by the title ID.
-  pad.bindGame(setup_.options.parent_path().filename().string());
+  const std::string title = setup_.options.parent_path().filename().string();
+  pad.bindGame(title);
+  const auto shading = std::ranges::find(items_, kShadingId, &Option::id);
+  if (shading->value == 0) {
+    Settings::values.scene_shading.reset();
+  } else {
+    const Shading &chosen = kShadings.at(shading->value - 1U);
+    Settings::values.scene_shading = title == kMajoraTitle ? chosen.majora : chosen.ocarina;
+  }
   if (blockCount_ == 0) {
     return;
   }

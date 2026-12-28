@@ -21,6 +21,7 @@ class PadInput;
 //   watch <va> <size> | unwatch | hits (address:size:value:pc:lr per write, hex)
 //   option <id> <value> (a game option, game_options.hpp)
 //   touch <x> <y> | touch off (the stylus on the 320x240 touch screen)
+//   scenes on|off (logs the order of each picture's 3D and flat draws in the core's log)
 //   mouse <dx> <dy> (mouse counts for the aim, mouse_aim.hpp)
 //   patch on|off | textures on|off (mod_swap.hpp)
 //   interp off|census|probe | interp report (frame_interpolation.hpp)

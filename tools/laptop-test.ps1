@@ -17,6 +17,8 @@ param(
     [int]$Places = 8,
     [int]$Frames = 360,
     [int]$Resolution = 5,
+    # 'shading' for the scenes' shading alone: pictures with it off and on at each place, and its cost.
+    [string]$Only = '',
     [switch]$Hidden,
     # A computer drawn on by its processor: whether the right card is used and how fast are not judged.
     [switch]$Software
@@ -66,7 +68,7 @@ function Check([string]$name, [bool]$passed, [string]$detail) {
 }
 
 # How far the test is, for the agent to show.
-$passes = if ($Packs) { 4 } else { 3 }
+$passes = if ($Only) { 1 } elseif ($Packs) { 4 } else { 3 }
 $counts = @{}
 # Until a game's own list is read.
 foreach ($game in $Games) { $counts[$game] = if ($Places -gt 0) { $Places } else { 55 } }
@@ -253,6 +255,101 @@ function Tour([string]$game, [string]$pass, [bool]$async, [bool]$cold, [string]$
     return $result
 }
 
+# A place's pictures with each choice of the option Shading, then what the last one costs: the same
+# way run with it off and on by turns.
+function Shade($run, [string]$name) {
+    $entry = [ordered]@{ name = $name; off = $null; on = $null }
+    foreach ($choice in 0, 1, 2) {
+        [void](Send $run "option shading $choice")
+        [void](Send $run 'run 4')
+        [void](Send $run "shot $name-$choice.png")
+        Move-Item (Join-Path $work "$name-$choice.png") $out -ErrorAction SilentlyContinue
+    }
+    $times = @{ 0 = @(); 2 = @() }
+    [void](Send $run 'cstick 26000 0')
+    # A first turn that is not counted: what comes into view for the first time is slow by itself.
+    [void](Send $run 'time 240')
+    foreach ($choice in 0, 2, 0, 2) {
+        [void](Send $run "option shading $choice")
+        # The change itself is not counted either.
+        [void](Send $run 'time 10')
+        $answer = Send $run 'time 90'
+        $times[$choice] += [double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) })
+    }
+    [void](Send $run 'cstick 0 0')
+    $entry.off = Summary $times[0]
+    $entry.on = Summary $times[2]
+    Write-Host "  ${name}: off p50 $($entry.off.p50) p99 $($entry.off.p99) over 33: $($entry.off.over33); on p50 $($entry.on.p50) p99 $($entry.on.p99) over 33: $($entry.on.over33)"
+    return $entry
+}
+
+function ShadingTour([string]$game, [string]$dump) {
+    $options = "Azahar/load/mods/$($titles[$game])/z3d-options.json"
+    $manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $user $options) | ConvertFrom-Json
+    $list = @($manifest.debug.areas | ForEach-Object { $_.places })
+    if ($Places -gt 0 -and $Places -lt $list.Count) {
+        $list = @(0..($Places - 1) | ForEach-Object { $list[[int][Math]::Floor($_ * $list.Count / $Places)] })
+    }
+    $counts[$game] = $list.Count
+    $first = $progress.done
+    Progress @{ stage = 'tour'; game = $game; pass = 'shading'; place = 'starting the game' }
+    $assets = Join-Path $App 'assets'
+    $run = StartApp ("--rom `"$dump`" --user `"$user`" --options `"$options`" --assets `"$assets`" " +
+        "--resolution $Resolution --hidden") $true (Join-Path $out "$game-shading.log")
+    $result = [ordered]@{ game = $game; pass = 'shading'; places = @(); failure = '' }
+    try {
+        $ready = $run.process.StandardOutput.ReadLineAsync()
+        if (-not $ready.Wait(300000) -or $ready.Result -ne 'ready') { throw 'the app did not start' }
+        $traced = Send $run 'scenes on'
+        if ($traced -ne 'ok') { throw "no trace of the scenes: $traced" }
+        [void](Send $run 'interp on')
+        [void](Send $run 'option shading 2')
+        [void](Send $run 'run 600')
+        [void](Send $run "shot $game-title.png")
+        Move-Item (Join-Path $work "$game-title.png") $out -ErrorAction SilentlyContinue
+        if (-not (Settle $run @('start', 'a', 'a') 240)) { throw "no file could be entered ($(State $run))" }
+        $number = 0
+        foreach ($place in $list) {
+            $number++
+            Progress @{ place = $place.name }
+            [void](Settle $run @('none', 'start', 'b', 'a') 40)
+            $asked = Send $run ('debug warp {0:x}' -f [int]$place.entrance)
+            if ($asked -eq 'ok') {
+                [void](Send $run 'run 240')
+                # Every other place by night.
+                if ($number % 2 -eq 0 -and (Settle $run @('none', 'b', 'a') 20)) {
+                    Write-Host "  night: $(Send $run 'debug time 0 2')"
+                    [void](Send $run 'run 240')
+                }
+                Write-Host "  $game $number is $($place.name)"
+                $result.places += , (Shade $run "$game-$number")
+            } else { Write-Host "  $game $number, $($place.name): $asked" }
+            Progress @{ done = $progress.done + 1 }
+        }
+        # The pause menu's own models are not a scene.
+        [void](Settle $run @('none', 'b', 'a') 40)
+        [void](Send $run 'option shading 2')
+        Tap $run $button.start
+        [void](Send $run 'run 60')
+        [void](Send $run "shot $game-paused.png")
+        Move-Item (Join-Path $work "$game-paused.png") $out -ErrorAction SilentlyContinue
+        [void](Send $run 'option shading 0')
+        [void](Send $run 'quit')
+    } catch {
+        $result.failure = "$_"
+        Write-Host "  $game shading: $_"
+    }
+    if (-not $run.process.WaitForExit(60000)) { $run.process.Kill(); $run.process.WaitForExit() }
+    $result.exit = $run.process.ExitCode
+    EndLog $run
+    Progress @{ done = $first + $list.Count }
+    $core = Join-Path $user 'Azahar/log/z3d_core.log'
+    if (Test-Path $core) { Copy-Item $core (Join-Path $out "$game-shading-core.log") }
+    $script:results += $result
+    Report
+    return $result
+}
+
 function Prints([string]$folder) {
     if (-not $folder -or -not (Test-Path $folder)) { return '' }
     return (Get-ChildItem -Recurse -File $folder | Sort-Object FullName | Get-FileHash -Algorithm SHA256 |
@@ -320,6 +417,16 @@ foreach ($game in $Games) {
     }
     Check "$game sets up" ($setup.process.ExitCode -eq 0) "exit $($setup.process.ExitCode)"
     if ($setup.process.ExitCode -ne 0) { continue }
+
+    if ($Only -eq 'shading') {
+        $shaded = ShadingTour $game $dump.FullName
+        $made = @($shaded.places)
+        $off = ($made | ForEach-Object { $_.off.over33 } | Measure-Object -Sum).Sum
+        $on = ($made | ForEach-Object { $_.on.over33 } | Measure-Object -Sum).Sum
+        Check "$game shading tour" (-not $shaded.failure -and $shaded.exit -eq 0 -and $made.Count -gt 0) "$($made.Count) places, exit $($shaded.exit) $($shaded.failure)"
+        Check "$game shading keeps the pace" ($made.Count -gt 0 -and $on -le $off) "frames over 33 ms: on $on, off $off"
+        continue
+    }
 
     # The new way first: the driver keeps a cache of its own, which can only help the passes after it.
     $new = Tour $game 'new-cold' $true $true $dump.FullName

@@ -260,6 +260,15 @@ std::string Repl::execute(const std::string &line) {
     }
     return "ok " + std::to_string(frame.width()) + "x" + std::to_string(frame.height());
   }
+  if (command == "scenes") {
+    std::string state;
+    args >> state;
+    if (state != "on" && state != "off") {
+      return "err scenes on|off";
+    }
+    Settings::values.trace_scene_shading = state == "on";
+    return "ok";
+  }
   if (command == "watch") {
     uint32_t address = 0;
     uint32_t size = 0;
