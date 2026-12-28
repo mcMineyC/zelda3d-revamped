@@ -23,6 +23,7 @@
 #include "keyboard_applet.hpp"
 #include "keyboard_screen.hpp"
 #include "lawn_host.hpp"
+#include "surroundings_host.hpp"
 #include "vine_host.hpp"
 #include "menu_canvas.hpp"
 #include "mod_swap.hpp"
@@ -137,6 +138,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
   const std::filesystem::path manifest = config.userDir / game.options;
   ModSwap mods(emulator, manifest.parent_path(), options.blockAddress());
   const LawnHost lawn(emulator, manifest);
+  const SurroundingsHost surroundings(emulator, manifest);
   const VineHost vines(emulator, manifest);
   DebugTools debug(emulator, {.manifest = manifest, .state = debugState(config, game)});
   const Achievements achievements(emulator, debug, book, manifest);
@@ -231,6 +233,7 @@ int direct(const AppConfig &config, const GameSetup &game, PadInput &pad) {
   MouseAim aim(window, emulator, pad, link, config.userDir / game.options);
   FrameInterpolation interpolation(emulator, config.userDir / game.options);
   const LawnHost lawn(emulator, config.userDir / game.options);
+  const SurroundingsHost surroundings(emulator, config.userDir / game.options);
   const VineHost vines(emulator, config.userDir / game.options);
   Repl repl(emulator, window, pad, options, mods, aim, interpolation, debug);
   std::cout << "ready\n" << std::flush;

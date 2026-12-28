@@ -327,7 +327,8 @@ changes the row the cursor is on.
   quad's), and the texture pack when the set has one.
 - Shading (Original, Enhanced, Moody; `kShadings` in `game_options.cpp`, stronger for Majora's Mask)
   sets the core's `scene_shading`, which the next frame is drawn with: occlusion, short shadows from
-  the scene's key light, a glow and a grade, on the 3D scene and not on the HUD (plan 0132).
+  the scene's key light, a glow and a grade, shadow maps, water reflections, light shafts, mist and
+  lamp light, on the 3D scene and not on the HUD (plan 0132).
 - Visual quality, the first row of Display, sets the options that cost the most to draw together
   (`kQualities` in `game_options.cpp`); one a game does not have is left out:
 

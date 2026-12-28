@@ -101,6 +101,7 @@ target_sources(z3d PRIVATE
   src/pad_input.cpp
   src/test_pad.cpp
   src/lawn_host.cpp
+  src/surroundings_host.cpp
   src/vine_host.cpp
   src/link_fields.cpp
   src/slot_link.cpp

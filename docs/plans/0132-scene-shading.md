@@ -18,12 +18,19 @@ switched by a setting.
   light. Then a glow of what is bright and a grade: contrast, saturation, cool shadows and warm lights, a darker rim.
 - The key light is the directional light that is brightest on most of the scene, read from the draws (vertex light constants, or the
   PICA's fragment lights in Majora's Mask), so shadows turn with the time of day. A light level with the ground casts none.
+- Shadow maps: the scene's own draws are made again from the key light, with their own pipelines and other projection constants, so
+  no new shader is compiled and leaves keep their holes. The map covers 1320 by 2200 units ahead of the eye.
+- Water reflects the scene (screen space) with ripples and a glint, where the collision's water boxes say it lies. Boxes of other
+  rooms, or hidden ones, are left out.
+- The key light shows in the air where the shadow map lets it through (shafts), and mist lies low in the colour of the scene's fog.
+- The point lights of the play state's list (torches, lamps, fairies) light the surfaces near them and have a halo.
+- Water and lights are read by `app/src/surroundings_host`, by the offsets under `surroundings_` in each game's `interpolation.toml`.
 - The effects fade with the scene's fog. The sky is only graded.
 - Where the scene ends: the first flat draw after its models, by constant 89's w of the games' model shader. Models drawn after
   something flat, as in the pause menu, are left alone.
 - The option "Shading" (Display, Picture): Original, Enhanced, Moody; the strengths are `kShadings` in `app/src/game_options.cpp`,
   stronger for Majora's Mask. Original is the default and leaves the picture as it was.
-- Shadows of what the camera does not see are not possible this way: full shadow maps stay with `real-shadows.md`.
+- A model the game does not draw, being out of its view, casts no shadow. The games' blob shadows are still drawn (`real-shadows.md`).
 
 ## Checks
 

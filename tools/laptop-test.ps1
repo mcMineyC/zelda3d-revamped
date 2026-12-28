@@ -288,7 +288,13 @@ function ShadingTour([string]$game, [string]$dump) {
     $manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $user $options) | ConvertFrom-Json
     $list = @($manifest.debug.areas | ForEach-Object { $_.places })
     if ($Places -gt 0 -and $Places -lt $list.Count) {
-        $list = @(0..($Places - 1) | ForEach-Object { $list[[int][Math]::Floor($_ * $list.Count / $Places)] })
+        # Water first, for what it reflects, in up to half of the places.
+        $wet = @($list | Where-Object { $_.name -match 'Lake|Zora|Bay|Swamp|Water|River|Coast|Fishing' })
+        $most = [int][Math]::Floor($Places / 2)
+        if ($wet.Count -gt $most) { $wet = @(0..($most - 1) | ForEach-Object { $wet[[int][Math]::Floor($_ * $wet.Count / $most)] }) }
+        $dry = @($list | Where-Object { $wet -notcontains $_ })
+        $rest = $Places - $wet.Count
+        $list = $wet + @(0..($rest - 1) | ForEach-Object { $dry[[int][Math]::Floor($_ * $dry.Count / $rest)] })
     }
     $counts[$game] = $list.Count
     $first = $progress.done

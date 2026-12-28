@@ -112,6 +112,7 @@
   - `term_signal`: SIGTERM and SIGINT: SDL's quit event for the window's loop, and the process ended when the loop cannot take it.
   - `link_fields`: the guest addresses of the link block's fields, from the manifest's "link" table.
   - `slot_link`: the item slots' block in the running game's patch: the held slots written in, the pad table the game wants and each slot's content read out.
+  - `surroundings_host`: the water boxes and point lights round the scene, read for the core's shading of it.
   - `lawn_host`: the scene's lawn tufts and ivy from the install handed to the core's renderer (`video_core/lawn.h`), and each marker draw's camera, ticks and trail read from the link block.
   - `vine_host`: the climbing vines' choice from the link block's `vine_style`: the pack variant that hides the cards' painting under the ivy while it is chosen.
   - `texture_variants`: the pack variants each owner picks (the HUD's keyboard icons, the vines' cleared card) joined for the core.
