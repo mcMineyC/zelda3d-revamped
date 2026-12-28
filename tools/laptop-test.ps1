@@ -285,6 +285,12 @@ function Shade($run, [string]$name) {
     return $entry
 }
 
+# Whether the core's log, which it still writes, tells of a scene that was shaded.
+function WasShaded {
+    $stream = New-Object IO.FileStream (Join-Path $user 'Azahar/log/z3d_core.log'), 'Open', 'Read', 'ReadWrite'
+    try { return (New-Object IO.StreamReader $stream).ReadToEnd().Contains('[scene] shaded ') } finally { $stream.Dispose() }
+}
+
 function ShadingTour([string]$game, [string]$dump) {
     $options = "Azahar/load/mods/$($titles[$game])/z3d-options.json"
     $manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $user $options) | ConvertFrom-Json
@@ -331,6 +337,7 @@ function ShadingTour([string]$game, [string]$dump) {
                 }
                 Write-Host "  $game $number is $($place.name)"
                 $result.places += , (Shade $run "$game-$number")
+                if (-not (WasShaded)) { throw "no scene was shaded at $($place.name): the rest would show nothing" }
             } else { Write-Host "  $game $number, $($place.name): $asked" }
             Progress @{ done = $progress.done + 1 }
         }
