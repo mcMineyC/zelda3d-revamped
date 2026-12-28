@@ -1,6 +1,7 @@
 #include "emulator.hpp"
 
 #include "game_window.hpp"
+#include "graphics_card.hpp"
 
 #include "audio_core/dsp_interface.h"
 #include "audio_core/sink_details.h"
@@ -126,6 +127,7 @@ Emulator::Emulator(const std::filesystem::path &rom, GameWindow &window)
         }
       })) {
   window_.awaitSurface();
+  chooseGraphicsCard();
   makeCurrent();
   Frontend::RegisterDefaultApplets(system_);
   system_.RegisterImageInterface(std::make_shared<Frontend::ImageInterface>());

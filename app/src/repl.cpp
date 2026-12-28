@@ -15,7 +15,9 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cstdint>
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -57,7 +59,7 @@ bool fromHex(const std::string &text, std::vector<uint8_t> &out) {
 
 void Repl::serve(std::istream &in, std::ostream &out) {
   std::string line;
-  while (!done_ && std::getline(in, line)) {
+  while (!done_ && !window_.closeRequested() && std::getline(in, line)) {
     out << execute(line) << '\n' << std::flush;
   }
 }
@@ -73,6 +75,21 @@ std::string Repl::execute(const std::string &line) {
     }
     emulator_.runFrames(frames, Emulator::Capture::Screens);
     return "ok " + std::to_string(emulator_.framesRun());
+  }
+  if (command == "time") {
+    unsigned frames = 0;
+    if (!(args >> frames)) {
+      return "err time <frames>";
+    }
+    std::string reply = "ok";
+    for (unsigned i = 0; i < frames; ++i) {
+      const auto start = std::chrono::steady_clock::now();
+      emulator_.runFrames(1, Emulator::Capture::None);
+      const std::chrono::duration<double, std::milli> took =
+          std::chrono::steady_clock::now() - start;
+      reply += std::format(" {:.2f}", took.count());
+    }
+    return reply;
   }
   if (command == "input") {
     unsigned mask = 0;

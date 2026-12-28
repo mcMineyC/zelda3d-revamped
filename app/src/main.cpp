@@ -96,7 +96,8 @@ std::vector<GameOptions> loadAll(const AppConfig &config, const GameLibrary &lib
 
 // Whether the screens around the game must be made again for `after`.
 bool screensChanged(const GameSetup &before, const GameSetup &after) {
-  return before.resolution != after.resolution || before.customTextures != after.customTextures;
+  return before.resolution != after.resolution || before.widescreen != after.widescreen ||
+         before.customTextures != after.customTextures;
 }
 
 // The Debug menu's saved state for a game, kept in the user folder under the dump's name.
@@ -419,7 +420,9 @@ int run(int argc, char **argv) {
     applyCoreSettings(config);
     const CoreLog log;
     const RecompLauncher launcher(AppUpdate::version());
-    PadInput pad(config.testPad);
+    // A tool's run neither reads nor changes the player's choice.
+    PadInput pad(config.testPad, config.hidden || config.testPad ? std::filesystem::path()
+                                                                 : config.userDir / "pad.json");
     if (config.game) {
       return direct(config, *config.game, pad);
     }

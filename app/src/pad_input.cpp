@@ -345,7 +345,9 @@ private:
 
 } // namespace
 
-PadInput::PadInput(bool testPads) : state_(std::make_shared<PadState>()), testPads_(testPads) {
+PadInput::PadInput(bool testPads, std::filesystem::path stored)
+    : state_(std::make_shared<PadState>()), testPads_(testPads),
+      faceSwap_(std::move(stored), {.name = "swap_face_buttons", .unchosen = false}) {
   Input::RegisterFactory<Input::ButtonDevice>(
       kEngine, std::make_shared<Factory<ButtonDevice, Input::ButtonDevice>>(
                    state_, "button", Settings::NativeButton::NumButtons));
@@ -404,8 +406,35 @@ void PadInput::handle(const SDL_Event &event) {
   }
 }
 
-bool PadInput::HostPad::holds(SDL_GamepadButton button) const {
-  return !heldSince.test(button) && SDL_GetGamepadButton(pad, button);
+SDL_GamepadButton PadInput::swapped(SDL_GamepadButton button) const {
+  if (!faceSwap_.on()) {
+    return button;
+  }
+  switch (button) {
+  case SDL_GAMEPAD_BUTTON_SOUTH:
+    return SDL_GAMEPAD_BUTTON_EAST;
+  case SDL_GAMEPAD_BUTTON_EAST:
+    return SDL_GAMEPAD_BUTTON_SOUTH;
+  case SDL_GAMEPAD_BUTTON_WEST:
+    return SDL_GAMEPAD_BUTTON_NORTH;
+  case SDL_GAMEPAD_BUTTON_NORTH:
+    return SDL_GAMEPAD_BUTTON_WEST;
+  default:
+    return button;
+  }
+}
+
+void PadInput::swapFaceButtons(bool swapped) {
+  faceSwap_.set(swapped);
+  buttonsDown_.reset();
+  for (HostPad &host : pads_) {
+    host.heldSince.set();
+  }
+}
+
+bool PadInput::holds(const HostPad &host, SDL_GamepadButton button) const {
+  const SDL_GamepadButton own = swapped(button);
+  return !host.heldSince.test(own) && SDL_GetGamepadButton(host.pad, own);
 }
 
 void PadInput::wentDown(SDL_Scancode key) {
@@ -420,7 +449,7 @@ void PadInput::wentDown(SDL_JoystickID pad, SDL_GamepadButton button) {
   }
   const auto host = std::ranges::find(pads_, SDL_GetGamepadFromID(pad), &HostPad::pad);
   if (host != pads_.end() && !host->heldSince.test(button)) {
-    buttonsDown_.set(button);
+    buttonsDown_.set(swapped(button));
   }
 }
 
@@ -600,12 +629,12 @@ void PadInput::readHost() {
         host.heldSince.reset(button);
       }
     }
-    const bool padChord = play && host.holds(kChord);
+    const bool padChord = play && holds(host, kChord);
     chord = chord || padChord;
     padHeld = padHeld || padChord;
     if (play) {
       for (const PlayButton &binding : kPlayButtons) {
-        if (!host.holds(binding.pad)) {
+        if (!holds(host, binding.pad)) {
           continue;
         }
         padHeld = true;
@@ -620,13 +649,13 @@ void PadInput::readHost() {
       }
     } else {
       // View alone is the app's settings; with the chord it is Select, and the chord is not ZL.
-      const bool select = host.holds(kChord) && host.holds(SDL_GAMEPAD_BUTTON_BACK);
+      const bool select = holds(host, kChord) && holds(host, SDL_GAMEPAD_BUTTON_BACK);
       if (select) {
         padHeld = true;
         held |= bit(Settings::NativeButton::Select);
       }
       for (const PadBinding &binding : kNameButtons) {
-        if (host.holds(binding.pad) && !(select && binding.pad == kChord)) {
+        if (holds(host, binding.pad) && !(select && binding.pad == kChord)) {
           padHeld = true;
           held |= bit(binding.button);
         }
@@ -658,7 +687,7 @@ void PadInput::readHost() {
     padHeld = padHeld || std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTX)) > kStickMoved ||
               std::abs(axis(pad, SDL_GAMEPAD_AXIS_LEFTY)) > kStickMoved;
     for (const MenuButton &binding : kMenuButtons) {
-      padMenu.*binding.held = padMenu.*binding.held || host.holds(binding.pad);
+      padMenu.*binding.held = padMenu.*binding.held || holds(host, binding.pad);
     }
     padMenu.left = padMenu.left || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) < -kStickMoved;
     padMenu.right = padMenu.right || axis(pad, SDL_GAMEPAD_AXIS_LEFTX) > kStickMoved;

@@ -143,10 +143,15 @@ std::string zoneName(TouchTarget target) {
   }
 }
 
+// Whether the top screen's right side is the nearer one.
+bool onRight(const ViewRect &rect) {
+  return rect.x + rect.w / 2.0F > kViewWidth / 2.0F;
+}
+
 // `rect` grown by `size` about the top screen's corner nearest its middle, so a corner's group
 // stays in its corner.
 ViewRect aboutCorner(const ViewRect &rect, float size) {
-  const float x = rect.x + rect.w / 2.0F <= kViewWidth / 2.0F ? 0.0F : kViewWidth;
+  const float x = onRight(rect) ? kViewWidth : 0.0F;
   const float y = rect.y + rect.h / 2.0F <= kViewHeight / 2.0F ? 0.0F : kViewHeight;
   return {x + (rect.x - x) * size, y + (rect.y - y) * size, rect.w * size, rect.h * size};
 }
@@ -586,8 +591,10 @@ ViewRect Hud::boxOf(const Element &element) const {
                       {screen_.width, screen_.height, screen_.safe, screen_.point * look_.size});
   } else {
     // A place the game draws at is as it is.
-    box = viewWindowRect(screen_.width, screen_.height,
-                         element.byGame ? element.rect : aboutCorner(element.rect, look_.size));
+    box = element.byGame
+              ? viewWindowRect(screen_.width, screen_.height, element.rect)
+              : viewSideRect(screen_.width, screen_.height, aboutCorner(element.rect, look_.size),
+                             onRight(element.rect));
   }
   // Whole window pixels, so a sprite is drawn pixel for pixel.
   return {std::round(box.x), std::round(box.y), std::round(box.w), std::round(box.h)};

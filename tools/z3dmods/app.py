@@ -147,7 +147,9 @@ def _build(cfg: Config, builder: Builder) -> Path:
     tree = builder.tree(cfg)
     prefix = core(cfg, builder)
     configure = ["cmake", "--fresh", "-S", str(cfg.repo / "app"), "-B", str(tree), "-G", "Ninja",
-                 "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_PREFIX_PATH={prefix}", *_release_flags(cfg, builder), *builder.flags(cfg)]
+                 "-DCMAKE_BUILD_TYPE=Release", *builder.compilers, f"-DCMAKE_PREFIX_PATH={prefix}",
+                 f"-DZ3D_VULKAN_HEADERS={azahar_source(cfg) / 'externals' / 'vulkan-headers' / 'include'}",
+                 *_release_flags(cfg, builder), *builder.flags(cfg)]
     stamp = tree / CONFIGURED
     # A tree configured otherwise (another core revision, other flags) is configured from scratch:
     # its cache keeps what the old configure found.

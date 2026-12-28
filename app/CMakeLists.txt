@@ -73,6 +73,7 @@ target_sources(z3d PRIVATE
   src/stored_switch.cpp
   src/core_settings.cpp
   src/core_log.cpp
+  src/graphics_card.cpp
   src/game_library.cpp
   src/game_options.cpp
   src/options_menu.cpp
@@ -144,6 +145,11 @@ endif()
 target_link_libraries(z3d PRIVATE AzaharCore::azahar_core z3d_setup_install lucent SDL3::SDL3 SDL3_ttf::SDL3_ttf SDL3_image::SDL3_image setup_ui::setup_ui bug_report::bug_report self_update::self_update rl_achievements)
 target_include_directories(z3d PRIVATE "${Z3D_RMLUI_BACKENDS}")
 target_compile_definitions(z3d PRIVATE RMLUI_SDL_VERSION_MAJOR=3)
+if(NOT APPLE AND NOT ANDROID)
+  # The Vulkan headers of the core's checkout (tools/z3dmods/app.py), which its package leaves out.
+  set(Z3D_VULKAN_HEADERS "$ENV{HOME}/repo/azahar/externals/vulkan-headers/include" CACHE PATH "Vulkan headers")
+  set_source_files_properties(src/graphics_card.cpp PROPERTIES INCLUDE_DIRECTORIES "${Z3D_VULKAN_HEADERS}")
+endif()
 list(TRANSFORM Z3D_UPDATE_KEYS REPLACE "(.+)" "\"\\1\"" OUTPUT_VARIABLE Z3D_KEY_WORDS)
 list(JOIN Z3D_KEY_WORDS "," Z3D_KEY_WORDS)
 set_source_files_properties(src/app_update.cpp src/main.cpp PROPERTIES COMPILE_DEFINITIONS

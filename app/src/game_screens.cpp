@@ -41,10 +41,14 @@ ScreenMode parseMode(const lucent::json::Value &value, const std::string &name) 
   return mode;
 }
 
-// The top screen's 400x240 in a window. A window narrower than 5:3 (a 16:10 screen) has bars
-// above and below, a wider one beside it.
+bool shownWide = false;
+
+// The picture in a window. A window narrower than it has bars above and below, a wider one beside
+// it.
 struct Fit {
+  // A row of the top screen, and a column of it: as large, or stretched while shown wide.
   float unit;
+  float across;
   float left;
   float top;
 };
@@ -52,11 +56,21 @@ struct Fit {
 Fit fit(FrameSize window) {
   const auto w = static_cast<float>(window.width);
   const auto h = static_cast<float>(window.height);
-  const float unit = std::min(h / kViewHeight, w / kViewWidth);
-  return {unit, (w - kViewWidth * unit) / 2.0F, (h - kViewHeight * unit) / 2.0F};
+  const float wide = pictureWidth();
+  const float unit = std::min(h / kViewHeight, w / wide);
+  return {unit, unit * wide / kViewWidth, (w - wide * unit) / 2.0F,
+          (h - kViewHeight * unit) / 2.0F};
 }
 
 } // namespace
+
+void showWide(bool wide) {
+  shownWide = wide;
+}
+
+float pictureWidth() {
+  return shownWide ? kViewHeight * 16.0F / 9.0F : kViewWidth;
+}
 
 ViewRect parseViewRect(const lucent::json::Value *value, const std::string &where) {
   if (value == nullptr || value->array() == nullptr || value->array()->size() != 4) {
@@ -75,8 +89,14 @@ ViewRect parseViewRect(const lucent::json::Value *value, const std::string &wher
 
 ViewRect viewWindowRect(unsigned width, unsigned height, const ViewRect &rect) {
   const Fit at = fit({width, height});
-  return {at.left + rect.x * at.unit, at.top + rect.y * at.unit, rect.w * at.unit,
+  return {at.left + rect.x * at.across, at.top + rect.y * at.unit, rect.w * at.across,
           rect.h * at.unit};
+}
+
+ViewRect viewSideRect(unsigned width, unsigned height, const ViewRect &rect, bool right) {
+  const Fit at = fit({width, height});
+  const float x = right ? rect.x + pictureWidth() - kViewWidth : rect.x;
+  return {at.left + x * at.unit, at.top + rect.y * at.unit, rect.w * at.unit, rect.h * at.unit};
 }
 
 void placeScreens(unsigned width, unsigned height, const ScreenMode &mode) {
@@ -102,7 +122,7 @@ std::optional<TouchPoint> screenTouch(FrameSize window, const ScreenMode &mode, 
     return std::nullopt;
   }
   const Fit at = fit(window);
-  const float ux = (point.x - at.left) / at.unit;
+  const float ux = (point.x - at.left) / at.across;
   const float uy = (point.y - at.top) / at.unit;
   const ViewRect &to = *mode.touch;
   if (ux < 0.0F || ux >= kViewWidth || uy < to.y || uy >= to.y + to.h) {

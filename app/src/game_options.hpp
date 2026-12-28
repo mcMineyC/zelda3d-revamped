@@ -8,8 +8,10 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace z3d::app {
@@ -38,6 +40,9 @@ struct Option {
   // Kept at the set's default: not listed, and no choice of it is kept or read (options.py).
   bool hidden = false;
 };
+
+// The option that sets the others that cost the most to draw (GameOptions' kQualities).
+inline constexpr std::string_view kVisualQualityId = "visual_quality";
 
 // How our play HUD is drawn: its elements' size about their nearest corner of the top screen, and
 // their opacity.
@@ -84,6 +89,13 @@ public:
 
 private:
   void save() const;
+  // The options a quality sets, those this game has, as indices of items_ with the value of each.
+  using Look = std::vector<std::pair<size_t, uint8_t>>;
+  [[nodiscard]] Look lookOf(size_t quality) const;
+  // Shows the quality the options are at: a preset, or Custom, which is remembered.
+  void readQuality();
+  // Sets the options of a quality; false for Custom with none to go back to.
+  bool setQuality(size_t quality);
   // Whether the app switch of that owner is on.
   [[nodiscard]] bool appSwitch(std::string_view owner) const;
 
@@ -94,6 +106,10 @@ private:
   std::vector<Option> items_;
   // How many of the first are the patch's, a byte each of its block.
   size_t blockCount_ = 0;
+  // The visual quality's index in items_, and the player's own mix this run last had, so that going
+  // through the presets comes back to it.
+  size_t quality_ = 0;
+  std::optional<Look> custom_;
 };
 
 } // namespace z3d::app

@@ -23,6 +23,7 @@ only. It links the core's shared library, so it is GPL-2.0-or-later as linked. T
 | Command | Does |
 |---|---|
 | `run <frames>` | runs frames with the held pad and keeps the last one for `shot` |
+| `time <frames>` | runs frames and answers each one's real time in milliseconds; `Z3D_AS_PLAYED=1` has new shaders compile and custom textures load beside the frames, as in the player's window; `Z3D_SHOWN=1` drives a window that is seen and heard, at the player's pace, until it is closed |
 | `input <hex>` / `stick <x> <y>` / `cstick <x> <y>` | held buttons (bits in `Settings::NativeButton` order), circle pad and C-stick (signed 16-bit, y down) |
 | `device <pad\|keyboard\|touch>` | which device the held input stands for; the HUD's prompts follow it |
 | `gyro <x> <y> <z>` | the 3DS turning from now on, degrees a second of the game's time on the core's axes (x left along the D-pad, y out of the touch screen, z up along the D-pad) |
@@ -323,6 +324,29 @@ changes the row the cursor is on.
   HUD (`GameOptions::hudLook`, read by `Hud` every frame: size grows each element about the top
   screen's corner nearest its middle, so each corner's group stays put; opacity multiplies every
   quad's), and the texture pack when the set has one.
+- Visual quality, the first row of Display, sets the options that cost the most to draw together
+  (`kQualities` in `game_options.cpp`); one a game does not have is left out:
+
+  | Quality | Resolution | Texture pack | Frame interpolation | Climbing vines (OoT3D) |
+  | --- | --- | --- | --- | --- |
+  | Low | 2x (480p) | Off | Off | Seam fix |
+  | Medium | 3x (720p) | On | On | Ivy |
+  | High | Auto | On | On | Ivy |
+  | Ultra | 8x (1920p) | On | On | Ivy |
+
+  High is the options' own defaults. The quality is not stored: it is read off the options, so a
+  player's choices stay as they are and any other mix of them shows as Custom. Going through the
+  presets comes back to the last Custom mix until the app closes. Ultra is more than Auto on
+  screens up to 1440p; on a 4K one Auto is already 9x. The lawn's grass has no row: how it thins
+  with distance is fixed in the core.
+- "Swap A/B and X/Y on the pad", under Controls, is the same for every game and the picker
+  (`PadInput::swapFaceButtons`, kept in `<user>/pad.json`, off until chosen, not read by the
+  tools). SDL names a pad's face buttons by their place, so without it the lower one is A whatever is printed
+  on it. The swap is made where a pad's buttons are read, before any table: play, the games'
+  menus, the app's own, and LB's slots all follow at once, and the prompts, which name the button
+  as swapped, stay right. It suits a Pro Controller that reports its buttons exchanged (laid out as a
+  DualShock 4) and one played by its printed letters. The button held while it changes presses
+  nothing until it is let go.
 - Choices are kept per game in `<user>/options/<rom name>.json`. The tools (`--hidden`) keep none
   and run every game on its defaults; a run changes one with the `option` command
   (`option:<id>,<value>` step), or before boot with `--option <id>=<value>`
@@ -734,7 +758,8 @@ objects. Rebuild the app: `ninja -C build/app`.
 - Sound: the core's own sink (cubeb) when windowed, the null sink, and no microphone, when hidden or with
   `Z3D_SILENT=1` (`AppConfig::silent`). The windowed loop is paced by the core's frame limiter at
   100% and vsync; hidden or with `Z3D_UNPACED=1` (`AppConfig::unpaced`) it runs unpaced: no limiter,
-  no vsync, and custom textures load before the frame that needs them. A tool's run always sets
+  no vsync, and custom textures load, and new shaders compile, before the frame that needs them; a player's
+  window leaves such a draw out for the frames its shaders compile. A tool's run always sets
   `Z3D_SILENT` (`tools/z3dmods/silent_run.py`), and input tests set `Z3D_UNPACED` for the scenarios in `input_test.UNPACED`.
 - Input: every 3DS button, both sticks and the motion device are `engine:z3d` devices on one
   shared pad state; touch is the window's `engine:emu_window`.

@@ -16,7 +16,7 @@ class MouseAim;
 class PadInput;
 
 // Line commands on stdin, one reply line each: "ok [value]" or "err <reason>".
-//   run <frames> | input <hex NativeButton mask> | stick <x> <y> | r <va> <size> | w <va> <hex>
+//   run <frames> | time <frames> | input <hex NativeButton mask> | stick <x> <y> | r <va> <size> | w <va> <hex>
 //   savestate <file> | loadstate <file> | shot <file> | frames | quit
 //   watch <va> <size> | unwatch | hits (address:size:value:pc:lr per write, hex)
 //   option <id> <value> (a game option, game_options.hpp)

@@ -1,7 +1,7 @@
 ---
 id: 0114
 title: The picture as wide as the screen
-status: planned
+status: started
 created: 2026-12-24
 ---
 
@@ -11,6 +11,14 @@ Asked for 2026-12-24 from the phone, whose 2728x1264 screen shows the games' 5:3
 games fill a wide screen by showing more of the world at the sides, nothing stretched. It is for every wide
 screen, PC and handhelds too. Asked for again 2026-12-25 on GitHub (issue 5, Windows). Today every screen wider than 5:3 has bars at the
 sides, 16:9 narrow ones and an ultrawide one broad ones.
+
+## What is there (2026-12-28)
+
+"Widescreen (16:9)" (`widescreen`, Display / Picture, on by default). The games still draw 400x240: each `View`'s
+aspect is kept 16/15 wider where its projections are built (`patch/<game>/widescreen.cpp`), and the app shows the
+picture stretched by as much (`showWide`, `app/src/game_screens.cpp`). Our HUD is placed from the picture's sides
+and is not stretched; what the games draw flat (their menus, text, fades, the minimap) is, by 6.7%. A screen wider
+than 16:9 still has bars.
 
 ## What it takes (a first list, nothing measured yet)
 

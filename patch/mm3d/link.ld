@@ -11,6 +11,8 @@ SECTIONS {
   .patch.read_touch kTouchPanelReadLatest : { KEEP(*(.patch.read_touch)) }
   .patch.play_update kPlayUpdate : { KEEP(*(.patch.play_update)) }
   .patch.cutscene_interpreter kCutsceneInterpreter : { KEEP(*(.patch.cutscene_interpreter)) }
+  /* Inside the function that builds a View's projections. */
+  .patch.view_aspect 0x18D56C : { KEEP(*(.patch.view_aspect)) }
   .patch.actor_update kActorUpdateAll : { KEEP(*(.patch.actor_update)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.printer_update kPrinterUpdate : { KEEP(*(.patch.printer_update)) }

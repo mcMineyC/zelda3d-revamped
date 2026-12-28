@@ -73,10 +73,11 @@
   - `install`: the player's folders and dumps (`dump`: one read and checked against its set), and `setUp`, the one call that makes a set and swaps it in.
 - `app/`: `z3d`, a frontend linked to Azahar's core (the fork's installed `AzaharCore` package): a window to play in, or hidden and driven by stdin lines.
   - `app_config`: the typed command line; a game's setup (ROM, layout, textures).
+  - `graphics_card`: points the core at a discrete graphics card where the system lists another first.
   - `core_settings`: the core's settings and user path from the config, applied first; a game's settings before it loads.
   - `core_log`: the core's log backend for the app's lifetime.
   - `game_library`: the picker's games: the player's dumps we have a set for, titles from each dump's SMDH.
-  - `game_options`: a game's options and their categories: the patch's switches from its manifest (the game's own included) plus layout and textures, the player's stored choices, the write into the guest block.
+  - `game_options`: a game's options and their categories: the patch's switches from its manifest (the game's own included) plus layout and textures, the visual quality that sets the costly ones together, the player's stored choices, the write into the guest block.
   - `game_screens`: the window's one screen, the top screen: the mode each of the game's touch screens puts it in (`patch/<game>/screens.toml`: where touches land, whether the HUD is up), the core's custom layout for it and the mouse mapped to the stylus.
   - `hud`: the play HUD for every game: element kinds (hearts, meter, counter, button, prompt, panel) read from guest memory and the item slots by the game's table (`patch/<game>/hud.toml`) and drawn as quads of the atlas.
   - `hud_atlas`: port-assets SVGs, lettering and item icons rasterized at the window's size into the image the core draws.
@@ -106,7 +107,7 @@
   - `app_update`: the app's own newer versions (shared self-update): what the picker and the options say of one, and its install.
   - `stored_switch`: one on or off choice in a JSON file of its own.
   - `window_mode`: the player's fullscreen choice, saved in `<user>/window.json`.
-  - `pad_input`: the core's `z3d` input engine: the pad, keyboard and mouse tables (verbs and item slots in play, 3DS buttons by name elsewhere) and tool commands; the menus' pad (`MenuPad`), read by the host's button names.
+  - `pad_input`: the core's `z3d` input engine: the pad, keyboard and mouse tables (verbs and item slots in play, 3DS buttons by name elsewhere) and tool commands; the menus' pad (`MenuPad`), read by the host's button names; the player's swap of the face buttons, saved in `<user>/pad.json`.
   - `test_pad`: the input tests' gamepad: an SDL virtual pad in the app alone, made and driven over a loopback channel only `Z3D_TEST_PAD=1` opens.
   - `term_signal`: SIGTERM and SIGINT: SDL's quit event for the window's loop, and the process ended when the loop cannot take it.
   - `link_fields`: the guest addresses of the link block's fields, from the manifest's "link" table.

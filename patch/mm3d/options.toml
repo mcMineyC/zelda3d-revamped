@@ -85,6 +85,15 @@ label = "Volume"
 choices = ["Lower", "Normal", "Higher"]
 default = "Normal"
 
+# Every 3D view 16:9, and the app shows the picture so (widescreen.cpp, app/src/game_screens.cpp).
+[[option]]
+id = "widescreen"
+category = "Display"
+group = "Picture"
+field = "widescreen"
+label = "Widescreen (16:9)"
+default = true
+
 # A 60 Hz in-between of each two 30 Hz ticks, the game's draw run again (docs/plans/replay-interpolation.md).
 [[option]]
 id = "frame_interpolation"

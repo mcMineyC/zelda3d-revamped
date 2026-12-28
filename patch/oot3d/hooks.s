@@ -25,6 +25,15 @@
     b _ZN7z3dmods5oot3d18updatePlayerCommonEPvS1_S1_
 .section .expect.player_update_common, "", %progbits
     .word 0xE92D4FF0 @ push {r4-r11, lr}
+@ The view's aspect kept as the picture is shown (widescreen.cpp).
+.section .patch.view_aspect_other, "ax", %progbits
+    bl viewAspectOther
+.section .expect.view_aspect_other, "", %progbits
+    .word 0xEDC4AA09 @ vstr s21, [r4, #36]
+.section .patch.view_aspect, "ax", %progbits
+    bl viewAspectApply
+.section .expect.view_aspect, "", %progbits
+    .word 0xEDC4CA09 @ vstr s25, [r4, #36]
 @ Camera_Update overridden: the free camera after the game's update (free_camera.cpp).
 .section .patch.camera_update, "ax", %progbits
     b _ZN7z3dmods5oot3d12updateCameraEPvS1_
@@ -494,3 +503,22 @@ _ZN7z3dmods5oot3d12backdropGameEPvPFvS1_E:
 _ZN7z3dmods5oot3d12viewportGameEiiii:
     vmov s0, r2
     b kGlViewport + 4
+.section .text.view_aspect, "ax", %progbits
+.global viewAspectApply
+viewAspectApply:
+    push {r0, r1, r2, r3, r12, lr}
+    vmov r0, s25
+    bl _ZN7z3dmods5oot3d10viewAspectEf
+    vmov s25, r0
+    pop {r0, r1, r2, r3, r12, lr}
+    vstr s25, [r4, #36]
+    bx lr
+.global viewAspectOther
+viewAspectOther:
+    push {r0, r1, r2, r3, r12, lr}
+    vmov r0, s21
+    bl _ZN7z3dmods5oot3d10viewAspectEf
+    vmov s21, r0
+    pop {r0, r1, r2, r3, r12, lr}
+    vstr s21, [r4, #36]
+    bx lr

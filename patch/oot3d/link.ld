@@ -51,6 +51,9 @@ SECTIONS {
   .patch.item_menu_init kItemMenuInit : { KEEP(*(.patch.item_menu_init)) }
   .patch.rotate_y kMatrixRotateY : { KEEP(*(.patch.rotate_y)) }
   .patch.viewport kGlViewport : { KEEP(*(.patch.viewport)) }
+  /* Inside the two functions that build a View's projections. */
+  .patch.view_aspect_other 0x463EA0 : { KEEP(*(.patch.view_aspect_other)) }
+  .patch.view_aspect 0x478E94 : { KEEP(*(.patch.view_aspect)) }
   .patch.model_heap_alloc kMainInit + kModelHeapAlloc : { KEEP(*(.patch.model_heap_alloc)) }
   .patch.model_heap_make kMainInit + kModelHeapMake : { KEEP(*(.patch.model_heap_make)) }
   /* The One Screen 891b60e's payload (decomp docs/hud.md). Its functions overridden at their entry:

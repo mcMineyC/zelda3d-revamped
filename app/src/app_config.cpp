@@ -33,6 +33,8 @@ constexpr const char *kLauncherModeVariable = "RECOMPLAUNCHER_MODE";
 constexpr const char *kTestPadVariable = "Z3D_TEST_PAD";
 constexpr const char *kSilentVariable = "Z3D_SILENT";
 constexpr const char *kUnpacedVariable = "Z3D_UNPACED";
+constexpr const char *kAsPlayedVariable = "Z3D_AS_PLAYED";
+constexpr const char *kShownVariable = "Z3D_SHOWN";
 constexpr const char *kUpdateApiVariable = "Z3D_UPDATE_API";
 constexpr const char *kOpenSuAchievementsVariable = "OPENSU_ACHIEVEMENTS_FILE";
 
@@ -174,8 +176,12 @@ AppConfig AppConfig::parse(int argc, char **argv) {
   }
   config.bigPicture = variable(kLauncherModeVariable) == "bigpicture";
   config.testPad = variable(kTestPadVariable) == "1";
-  config.silent = config.hidden || variable(kSilentVariable) == "1";
-  config.unpaced = config.hidden || variable(kUnpacedVariable) == "1";
+  config.shown = config.hidden && variable(kShownVariable) == "1";
+  const bool unseen = config.hidden && !config.shown;
+  config.silent = unseen || variable(kSilentVariable) == "1";
+  config.unpaced = unseen || variable(kUnpacedVariable) == "1";
+  const std::string asPlayed = variable(kAsPlayedVariable);
+  config.asPlayed = asPlayed.empty() ? !config.unpaced : asPlayed == "1";
   config.updateApi = variable(kUpdateApiVariable);
   config.openSuAchievements = setup::utf8Path(variable(kOpenSuAchievementsVariable));
   if (config.dataPlace) {

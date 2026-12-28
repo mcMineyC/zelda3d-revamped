@@ -24,6 +24,7 @@ namespace z3d::app {
 namespace {
 
 constexpr const char *kTexturesId = "textures";
+constexpr const char *kWidescreenId = "widescreen";
 constexpr const char *kResolutionId = "resolution";
 // "Auto" (the launch's scale), then 1x to this.
 constexpr uint8_t kMaxResolution = 10;
@@ -42,6 +43,25 @@ constexpr const char *kDisplay = "Display";
 constexpr const char *kPictureGroup = "Picture";
 constexpr const char *kHudGroup = "HUD and menus";
 constexpr const char *kWorldGroup = "World";
+
+// What a visual quality sets: the options that cost the most to draw. Every pass of the game is
+// drawn at the resolution, the texture pack is most of the video memory, frame interpolation runs
+// the game's draw twice, and ivy is drawn a leaf at a time.
+constexpr std::array<std::string_view, 4> kQualityOptions{kResolutionId, kTexturesId,
+                                                          kFrameInterpolation, "climbing_vines"};
+struct Quality {
+  const char *label;
+  // A choice of each of kQualityOptions, in their order.
+  std::array<uint8_t, kQualityOptions.size()> values;
+};
+// High is what the options start at, so nobody's picture changes until they pick another. Its Auto
+// resolution is the window's own, 5x in 1080p; Ultra draws more than such a screen shows and scales
+// it down. A preset's resolution is its own, so no two are alike in a game without the others.
+constexpr std::array kQualities{Quality{"Low", {2, 0, 0, 0}}, Quality{"Medium", {3, 1, 1, 1}},
+                                Quality{"High", {0, 1, 1, 1}}, Quality{"Ultra", {8, 1, 1, 1}}};
+// The choice after the presets: the options are at none of them.
+constexpr size_t kCustomQuality = kQualities.size();
+
 std::vector<std::string> switchChoices() {
   return {"Off", "On"};
 }
@@ -156,6 +176,16 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
       blockCount_ += inBlock ? 1 : 0;
     }
   }
+  Option quality;
+  quality.id = kVisualQualityId;
+  quality.label = "Visual quality";
+  quality.category = kDisplay;
+  for (const Quality &each : kQualities) {
+    quality.choices.emplace_back(each.label);
+  }
+  quality.choices.emplace_back("Custom");
+  quality_ = items_.size();
+  items_.push_back(std::move(quality));
   Option resolution;
   resolution.id = kResolutionId;
   resolution.label = "Resolution";
@@ -203,10 +233,7 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
                       {},
                       false});
   }
-  if (stored_.empty()) {
-    return;
-  }
-  if (const auto document = readJson(stored_)) {
+  if (const auto document = stored_.empty() ? std::nullopt : readJson(stored_)) {
     for (Option &item : items_) {
       const lucent::json::Value *value = item.hidden ? nullptr : document->find(item.id);
       const auto choice = value != nullptr ? value->integer() : std::nullopt;
@@ -215,19 +242,72 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
       }
     }
   }
+  readQuality();
+}
+
+GameOptions::Look GameOptions::lookOf(size_t quality) const {
+  Look look;
+  for (size_t i = 0; i < kQualityOptions.size(); ++i) {
+    const auto found = std::ranges::find(items_, kQualityOptions[i], &Option::id);
+    if (found != items_.end()) {
+      look.emplace_back(found - items_.begin(), kQualities.at(quality).values[i]);
+    }
+  }
+  return look;
+}
+
+void GameOptions::readQuality() {
+  const auto shown = [this](const std::pair<size_t, uint8_t> &each) {
+    return items_[each.first].value == each.second;
+  };
+  size_t quality = 0;
+  while (quality < kCustomQuality && !std::ranges::all_of(lookOf(quality), shown)) {
+    ++quality;
+  }
+  items_[quality_].value = static_cast<uint8_t>(quality);
+  if (quality == kCustomQuality) {
+    custom_ = lookOf(0);
+    for (auto &[index, value] : *custom_) {
+      value = items_[index].value;
+    }
+  }
+}
+
+bool GameOptions::setQuality(size_t quality) {
+  if (quality == kCustomQuality && !custom_) {
+    return false;
+  }
+  for (const auto &[index, value] : quality == kCustomQuality ? *custom_ : lookOf(quality)) {
+    items_[index].value = value;
+  }
+  items_[quality_].value = static_cast<uint8_t>(quality);
+  save();
+  return true;
 }
 
 void GameOptions::step(size_t index, Step step) {
   Option &item = items_.at(index);
-  const auto count = static_cast<int>(item.choices.size());
-  item.value = static_cast<uint8_t>((item.value + count + static_cast<int>(step)) % count);
+  // Custom is a choice only while there is one to go back to.
+  const bool noCustom = index == quality_ && !custom_;
+  const auto count = static_cast<int>(item.choices.size()) - (noCustom ? 1 : 0);
+  const auto value = static_cast<uint8_t>((item.value + count + static_cast<int>(step)) % count);
+  if (index == quality_) {
+    (void)setQuality(value);
+    return;
+  }
+  item.value = value;
+  readQuality();
   save();
 }
 
 bool GameOptions::set(std::string_view id, uint8_t value) {
   for (Option &item : items_) {
     if (item.id == id && value < item.choices.size()) {
+      if (id == kVisualQualityId) {
+        return setQuality(value);
+      }
       item.value = value;
+      readQuality();
       save();
       return true;
     }
@@ -240,6 +320,8 @@ GameSetup GameOptions::setup() const {
   for (const Option &item : items_) {
     if (item.id == kResolutionId && item.value != 0) {
       result.resolution = item.value;
+    } else if (item.id == kWidescreenId) {
+      result.widescreen = item.value != 0;
     } else if (item.id == kTexturesId) {
       result.customTextures = item.value != 0;
     } else if (!item.layers.empty() && item.value != 0) {
@@ -325,7 +407,8 @@ void GameOptions::save() const {
   file << "{";
   const char *between = "\n";
   for (const Option &item : items_) {
-    if (!item.hidden) {
+    // The quality is read off the options it sets, which are here.
+    if (!item.hidden && item.id != kVisualQualityId) {
       file << between << "  \"" << item.id << "\": " << static_cast<int>(item.value);
       between = ",\n";
     }

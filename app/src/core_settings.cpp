@@ -13,6 +13,7 @@
 #include <lucent/text.h>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
@@ -51,7 +52,10 @@ void applyCoreSettings(const AppConfig &config) {
   values.frame_limit = config.unpaced ? 0.0 : kRealTime;
   values.use_vsync = !config.unpaced;
   // A tool run outpaces asynchronous texture loading; each frame waits for its textures instead.
-  values.async_custom_loading = !config.unpaced;
+  values.async_custom_loading = config.asPlayed;
+  // A draw whose shaders are new is left out until they are compiled, where waiting for them held
+  // the whole frame; a tool's frames wait, so each is complete.
+  values.async_shader_compilation = config.asPlayed;
   values.output_type = config.silent ? AudioCore::SinkType::Null : AudioCore::SinkType::Auto;
   values.input_type = config.silent ? AudioCore::InputType::Null : AudioCore::InputType::Auto;
 #ifdef __ANDROID__
@@ -74,7 +78,9 @@ void applyGameSettings(const GameSetup &game) {
   // A hidden window takes its shape from this: the top screen's, at the render scale. A shown one
   // is placed again at its own size when it boots.
   const uint32_t scale = std::max(game.resolution, 1U);
-  placeScreens(Core::kScreenTopWidth * scale, Core::kScreenTopHeight * scale, kCentredTouch);
+  showWide(game.widescreen);
+  placeScreens(static_cast<unsigned>(std::lround(pictureWidth() * static_cast<float>(scale))),
+               Core::kScreenTopHeight * scale, kCentredTouch);
   Settings::values.custom_textures = game.customTextures;
   Settings::values.romfs_layers = game.romfsLayers;
 }

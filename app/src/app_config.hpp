@@ -31,6 +31,8 @@ struct GameSetup {
   std::vector<std::string> romfsLayers;
   // Render scale of the 3DS's 400x240; 0 follows the window's size (the core's own choice).
   uint32_t resolution = 0;
+  // The picture shown 16:9, the patch drawing its views as wide.
+  bool widescreen = false;
 };
 
 struct AppConfig {
@@ -100,6 +102,12 @@ struct AppConfig {
   // Hidden, or Z3D_UNPACED=1 (a tool's windowed run that measures no pacing): no frame limit and
   // no vsync.
   bool unpaced = false;
+  // Shaders compile and custom textures load beside the frames, as in the player's window; an
+  // unpaced run's frames wait for them. Z3D_AS_PLAYED=1 or 0 chooses, for a tool that times it.
+  bool asPlayed = true;
+  // Z3D_SHOWN=1, with hidden: still driven by stdin lines alone, but in a window that is seen and
+  // heard, at the player's pace. Closing it ends the run.
+  bool shown = false;
 
   // z3d --keys
   // Without --rom and --kit it is a package's app: what it needs is beside it (package_files.hpp),

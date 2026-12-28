@@ -6,6 +6,7 @@
 
 #include "display_loss.hpp"
 #include "app_config.hpp"
+#include "frame_pace.hpp"
 #include "game_screens.hpp"
 #include "pad_input.hpp"
 #include "touch_controls.hpp"
@@ -210,6 +211,9 @@ private:
 
   PadInput &pad_;
   bool hidden_;
+  // By a tool alone: the host's keys, pads and mouse are left out.
+  bool driven_;
+  FramePace pace_;
   WindowMode mode_;
   SDL_Window *window_ = nullptr;
   DisplayLoss displayLoss_;

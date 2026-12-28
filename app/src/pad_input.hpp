@@ -4,6 +4,8 @@
 // game's patch takes from the slot link (slot_link.hpp).
 #pragma once
 
+#include "stored_switch.hpp"
+
 #include "common/settings.h"
 
 #include <SDL3/SDL_gamepad.h>
@@ -13,6 +15,7 @@
 #include <array>
 #include <bitset>
 #include <cstdint>
+#include <filesystem>
 #include <iosfwd>
 #include <memory>
 #include <optional>
@@ -149,7 +152,9 @@ public:
   // Registers the engine; the core's devices made from profile() read this pad until destruction.
   // With `testPads` it opens the input tests' own pads alone (test_pad.hpp), never one of the
   // system's.
-  explicit PadInput(bool testPads);
+  // The player's swap of the face buttons is kept in `stored`; an empty path keeps it off and saves
+  // nothing (the tools).
+  PadInput(bool testPads, std::filesystem::path stored);
   ~PadInput();
   PadInput(const PadInput &) = delete;
   PadInput &operator=(const PadInput &) = delete;
@@ -167,6 +172,16 @@ public:
   void wentDown(SDL_JoystickID pad, SDL_GamepadButton button);
   // A hint that names a pad's button was tapped, whether or not a pad is connected.
   void tapped(SDL_GamepadButton button);
+  // Whether A counts as B and X as Y on every pad, and each the other way round, in play and in the
+  // menus. SDL names a face button by its place, so this is for a pad that reports them exchanged
+  // (a Pro Controller laid out as a DualShock 4) and for a player who goes by a Nintendo pad's
+  // letters. The tables, prompts and hints name the button as swapped, so they need no other glyph.
+  [[nodiscard]] bool faceButtonsSwapped() const {
+    return faceSwap_.on();
+  }
+  // From the next readHost on. What is held now presses nothing until it is let go, so the button
+  // that made the choice is not read again as the other one.
+  void swapFaceButtons(bool swapped);
   // The fingers' part of the next readHost.
   void setTouch(const TouchHeld &held) {
     touch_ = held;
@@ -297,11 +312,14 @@ private:
   struct HostPad {
     SDL_Gamepad *pad = nullptr;
     std::bitset<SDL_GAMEPAD_BUTTON_COUNT> heldSince;
-
-    [[nodiscard]] bool holds(SDL_GamepadButton button) const;
   };
+  // The button the tables know for one of the pad's own, and the pad's own for one of the tables'.
+  [[nodiscard]] SDL_GamepadButton swapped(SDL_GamepadButton button) const;
+  // Whether the pad holds one of the tables' buttons.
+  [[nodiscard]] bool holds(const HostPad &host, SDL_GamepadButton button) const;
   std::vector<HostPad> pads_;
   bool testPads_;
+  StoredSwitch faceSwap_;
   const GameVerbs *game_ = nullptr;
   PadMode mode_ = PadMode::ByName;
   bool ocarinaUp_ = false;

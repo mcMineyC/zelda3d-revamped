@@ -6,7 +6,8 @@
 // that opens their page (GameOptions' `group`; one alone is listed itself). B goes back a page, and
 // from the tab leaves, as Esc, View, F10 or Guide do from anywhere. The mouse picks a tab or a row,
 // and changes the row it is on already. Changes are saved as they are made. Display also holds a
-// Fullscreen row (game_window.hpp); with `folders`, System holds a row that leaves to change the
+// Fullscreen row (game_window.hpp) and Controls the swap of the pad's face buttons (pad_input.hpp),
+// both the same for every game; with `folders`, System holds a row that leaves to change the
 // games and mods folders (folder_setup.hpp), and with `update` one that opens the app's own updates
 // (app_update.hpp): what is new, and A to install it. With `achievements`, System opens their page:
 // each one's art and title, faded until it is earned, and what the selected one asks for. With
@@ -43,8 +44,8 @@ public:
     DebugTools *debug = nullptr;
     const AchievementBook::Game *achievements = nullptr;
   };
-  OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
-              GameOptions &options, std::string title, std::string face, const Extra &extra);
+  OptionsMenu(const MenuCanvas &canvas, GameWindow &window, PadInput &pad, GameOptions &options,
+              std::string title, std::string face, const Extra &extra);
 
   enum class Left { Back, ForFolders, ForTitles, ForRestart };
   // Until the player goes back, asks for the folders or for the title picker, updates the app, or
@@ -58,6 +59,7 @@ private:
       Group,
       Option,
       Fullscreen,
+      FaceButtons,
       Folders,
       // Leaves the game for the title picker.
       Titles,
@@ -156,7 +158,7 @@ private:
   const MenuCanvas &canvas_;
   SDL_Renderer *renderer_;
   GameWindow &window_;
-  const PadInput &pad_;
+  PadInput &pad_;
   GameOptions &options_;
   std::string title_;
   // The font file the words are in (MenuCanvas::font).

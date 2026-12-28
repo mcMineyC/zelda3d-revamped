@@ -225,6 +225,11 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     push {r4, r5, r6, r7, r8, lr}
     b kFileSelectScreenUpdateStart + 4
 .ltorg
+@ The view's aspect kept as the picture is shown (widescreen.cpp).
+.section .patch.view_aspect, "ax", %progbits
+    bl viewAspectApply
+.section .expect.view_aspect, "", %progbits
+    .word 0xEDC40A05 @ vstr s1, [r4, #20]
 @ LayoutDrawManager_DrawQueue overridden: queue 1, which only Graph_DrawTopScreen draws, clipped
 @ to the armed rects (top_touch_screen.cpp).
 .section .patch.draw_queue, "ax", %progbits
@@ -334,3 +339,13 @@ _ZN7z3dmods4mm3d13fileStartGameEPvS1_:
     b _ZN7z3dmods4mm3d18drawScheduleScreenEPvS1_
 .section .expect.schedule_draw, "", %progbits
     .word 0xE92D4070 @ push {r4-r6, lr}
+.section .text.view_aspect, "ax", %progbits
+.global viewAspectApply
+viewAspectApply:
+    push {r0, r1, r2, r3, r12, lr}
+    vmov r0, s1
+    bl _ZN7z3dmods4mm3d10viewAspectEf
+    vmov s1, r0
+    pop {r0, r1, r2, r3, r12, lr}
+    vstr s1, [r4, #20]
+    bx lr

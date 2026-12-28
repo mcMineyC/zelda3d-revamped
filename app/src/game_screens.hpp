@@ -31,6 +31,13 @@ struct TouchPoint {
 inline constexpr float kViewWidth = 400.0F;
 inline constexpr float kViewHeight = 240.0F;
 
+// Whether the top screen is shown stretched from 5:3 to 16:9; the patch draws its 3D views as much
+// wider (patch/common/widescreen.hpp).
+void showWide(bool wide);
+
+// The width the top screen is shown at, in its own rows: kViewWidth, or more while shown wide.
+[[nodiscard]] float pictureWidth();
+
 struct ViewRect {
   float x = 0.0F;
   float y = 0.0F;
@@ -56,6 +63,11 @@ inline constexpr ScreenMode kCentredTouch{
 // A rectangle of the top screen in the pixels of a `width` x `height` window: as large as the
 // window holds it whole, in its middle.
 [[nodiscard]] ViewRect viewWindowRect(unsigned width, unsigned height, const ViewRect &rect);
+
+// The same for what we draw over the picture ourselves: never stretched, as far from the picture's
+// left side, or its `right`, as `rect` is from the top screen's.
+[[nodiscard]] ViewRect viewSideRect(unsigned width, unsigned height, const ViewRect &rect,
+                                    bool right);
 
 // Writes the core's custom layout for a `width` x `height` window.
 void placeScreens(unsigned width, unsigned height, const ScreenMode &mode);

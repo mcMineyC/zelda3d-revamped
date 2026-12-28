@@ -47,6 +47,9 @@ constexpr const char *kTitles = "Choose another game";
 constexpr const char *kTitlesRow = "titles";
 constexpr const char *kFullscreen = "Fullscreen";
 constexpr const char *kFullscreenRow = "fullscreen";
+constexpr const char *kFaceButtons = "Swap A/B and X/Y on the pad";
+constexpr const char *kFaceButtonsRow = "swap_face_buttons";
+constexpr const char *kControls = "Controls";
 constexpr const char *kDisplay = "Display";
 constexpr const char *kSystem = "System";
 constexpr const char *kDebug = "Debug";
@@ -57,7 +60,7 @@ constexpr std::array<std::string_view, 2> kGroupOrder{kPicture, "HUD and menus"}
 constexpr const char *kDebugDo = "Go";
 constexpr const char *kDebugSet = "Set";
 // The categories in the order they are listed; one not named here comes after them.
-constexpr std::array<std::string_view, 5> kCategoryOrder{"Gameplay", "Controls", kDisplay, "Sound",
+constexpr std::array<std::string_view, 5> kCategoryOrder{"Gameplay", kControls, kDisplay, "Sound",
                                                          kSystem};
 // The single-screen pause menus' colours and places, in points (tools/z3dmods/menu_atlas.py).
 constexpr Rgb kInk{58, 40, 28};
@@ -128,7 +131,7 @@ struct Held {
 
 } // namespace
 
-OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const PadInput &pad,
+OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, PadInput &pad,
                          GameOptions &options, std::string title, std::string face,
                          const Extra &extra)
     : canvas_(canvas), renderer_(canvas.renderer()), window_(window), pad_(pad), options_(options),
@@ -161,6 +164,7 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
     }
   }
   add(kDisplay, {Row::Kind::Fullscreen, 0}, kPicture);
+  add(kControls, {Row::Kind::FaceButtons, 0});
   if (achievements_ != nullptr) {
     add(kSystem, {Row::Kind::Achievements});
   }
@@ -193,6 +197,10 @@ OptionsMenu::OptionsMenu(const MenuCanvas &canvas, GameWindow &window, const Pad
       }
     }
     std::ranges::stable_sort(category.rows, {}, [this](const Row &row) {
+      // Over the submenus whose rows it sets.
+      if (row.kind == Row::Kind::Option && options_.items()[row.option].id == kVisualQualityId) {
+        return std::ptrdiff_t{-1};
+      }
       return row.kind == Row::Kind::Group
                  ? std::ranges::find(kGroupOrder, groups_[row.option].name) - kGroupOrder.begin()
                  : std::ssize(kGroupOrder);
@@ -213,6 +221,8 @@ std::string OptionsMenu::rowId(const Row &row) const {
   }
   case Row::Kind::Fullscreen:
     return kFullscreenRow;
+  case Row::Kind::FaceButtons:
+    return kFaceButtonsRow;
   case Row::Kind::Folders:
     return kFoldersRow;
   case Row::Kind::Updates:
@@ -257,6 +267,8 @@ std::pair<std::string, std::string> OptionsMenu::rowText(const Row &row) const {
     return {groups_[row.option].name, {}};
   case Row::Kind::Fullscreen:
     return {kFullscreen, window_.fullscreen() ? "On" : "Off"};
+  case Row::Kind::FaceButtons:
+    return {kFaceButtons, pad_.faceButtonsSwapped() ? "On" : "Off"};
   case Row::Kind::Folders:
     return {kFolders, kFoldersChange};
   case Row::Kind::Updates:
@@ -331,6 +343,7 @@ std::string OptionsMenu::changeWord() const {
     return kDebugDo;
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
+  case Row::Kind::FaceButtons:
   case Row::Kind::Folders:
   case Row::Kind::UpdateCheck:
     break;
@@ -418,6 +431,7 @@ bool OptionsMenu::act() {
   }
   case Row::Kind::Option:
   case Row::Kind::Fullscreen:
+  case Row::Kind::FaceButtons:
   case Row::Kind::Folders:
   case Row::Kind::Update:
   case Row::Kind::UpdateCheck:
@@ -450,7 +464,8 @@ void OptionsMenu::pickCategory(size_t index) {
 
 bool OptionsMenu::steps(const Row &row) const {
   return row.kind == Row::Kind::Option || row.kind == Row::Kind::Fullscreen ||
-         row.kind == Row::Kind::Time || row.kind == Row::Kind::UpdateCheck;
+         row.kind == Row::Kind::FaceButtons || row.kind == Row::Kind::Time ||
+         row.kind == Row::Kind::UpdateCheck;
 }
 
 bool OptionsMenu::opens(const Row &row) {
@@ -541,6 +556,11 @@ void OptionsMenu::step(int direction) {
     return;
   case Row::Kind::Fullscreen:
     window_.setFullscreen(!window_.fullscreen());
+    return;
+  case Row::Kind::FaceButtons:
+    pad_.swapFaceButtons(!pad_.faceButtonsSwapped());
+    lucent::info("menu", "options: {} = {}", kFaceButtonsRow,
+                 pad_.faceButtonsSwapped() ? "On" : "Off");
     return;
   case Row::Kind::Achievement:
     select(direction < 0 ? selected_ - std::min(selected_, kAchievementStride)

@@ -105,8 +105,8 @@ bool hasSurface(SDL_Window *window) {
 } // namespace
 
 GameWindow::GameWindow(const AppConfig &config, PadInput &pad)
-    : pad_(pad), hidden_(config.hidden),
-      mode_(hidden_ ? std::filesystem::path() : config.userDir / "window.json", config.bigPicture) {
+    : pad_(pad), hidden_(config.hidden && !config.shown), driven_(config.hidden),
+      mode_(driven_ ? std::filesystem::path() : config.userDir / "window.json", config.bigPicture) {
   SDL_SetHint(SDL_HINT_APP_ID, config.appId.c_str());
   // A touch is a touch alone, and a mouse never one.
   SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
@@ -156,6 +156,9 @@ GameWindow::~GameWindow() {
 
 void GameWindow::PollEvents() {
   ++frames_;
+  if (!driven_) {
+    pace_.frame();
+  }
   if (!menuPumps_) {
     pump(true, {});
   }
@@ -169,6 +172,7 @@ void GameWindow::OnDisplayLost() {
 }
 
 std::vector<SDL_FPoint> GameWindow::pollMenu(const std::function<void(const SDL_Event &)> &each) {
+  pace_.pause();
   // Outside play the mouse is the menus' pointer; MouseAim takes it again in play.
   captureMouse(false);
   touch_.release();
@@ -395,11 +399,13 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       liftFingers();
       break;
     default:
-      pad_.handle(event);
+      if (!driven_) {
+        pad_.handle(event);
+      }
       break;
     }
   }
-  if (!hidden_) {
+  if (!driven_) {
     pad_.setTouch(touch_.held());
     pad_.readHost();
   }
@@ -588,7 +594,7 @@ void GameWindow::touchScreen(std::optional<TouchPoint> at) {
 }
 
 void GameWindow::captureMouse(bool captured) {
-  if (hidden_ || captured == mouseCaptured_) {
+  if (driven_ || captured == mouseCaptured_) {
     return;
   }
   if (!SDL_SetWindowRelativeMouseMode(window_, captured)) {
