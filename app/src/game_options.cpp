@@ -30,6 +30,8 @@ constexpr const char *kResolutionId = "resolution";
 constexpr const char *kShadingId = "shading";
 constexpr const char *kTracingId = "tracing";
 constexpr const char *kBouncesId = "bounces";
+constexpr const char *kDetailId = "shading_detail";
+constexpr const char *kAdaptId = "adapt_quality";
 // "Auto" (what suits the traced light), then 1 to this.
 constexpr uint8_t kMostBounces = 8;
 // "Auto" (the launch's scale), then 1x to this.
@@ -80,20 +82,24 @@ constexpr std::array kShadings{
             .ocarina = {.occlusion = 0.65F, .shadow = 0.55F, .relief = 0.22F, .glow = 0.25F,
                    .contrast = 0.12F, .saturation = 1.04F, .tone = 0.25F, .vignette = 0.0F,
                    .reflection = 0.7F, .shafts = 0.2F, .mist = 0.08F, .lamps = 0.5F,
-                   .metal = 0.6F, .bounce = 0.35F, .night = 0.4F, .trace = 0, .bounces = 0},
+                   .metal = 0.6F, .bounce = 0.35F, .night = 0.4F, .trace = 0, .bounces = 0, .detail = 1, .mirrors = true,
+                   .adapt = false},
             .majora = {.occlusion = 0.75F, .shadow = 0.6F, .relief = 0.26F, .glow = 0.35F,
                    .contrast = 0.18F, .saturation = 1.0F, .tone = 0.4F, .vignette = 0.08F,
                    .reflection = 0.8F, .shafts = 0.35F, .mist = 0.18F, .lamps = 0.65F,
-                   .metal = 0.7F, .bounce = 0.4F, .night = 0.55F, .trace = 0, .bounces = 0}},
+                   .metal = 0.7F, .bounce = 0.4F, .night = 0.55F, .trace = 0, .bounces = 0, .detail = 1, .mirrors = true,
+                   .adapt = false}},
     Shading{.label = "Moody",
             .ocarina = {.occlusion = 0.9F, .shadow = 0.75F, .relief = 0.34F, .glow = 0.45F,
                    .contrast = 0.3F, .saturation = 0.96F, .tone = 0.6F, .vignette = 0.16F,
                    .reflection = 0.9F, .shafts = 0.4F, .mist = 0.22F, .lamps = 0.8F,
-                   .metal = 0.85F, .bounce = 0.5F, .night = 0.75F, .trace = 0, .bounces = 0},
+                   .metal = 0.85F, .bounce = 0.5F, .night = 0.75F, .trace = 0, .bounces = 0, .detail = 1, .mirrors = true,
+                   .adapt = false},
             .majora = {.occlusion = 1.0F, .shadow = 0.85F, .relief = 0.42F, .glow = 0.65F,
                    .contrast = 0.42F, .saturation = 0.9F, .tone = 1.0F, .vignette = 0.28F,
                    .reflection = 1.0F, .shafts = 0.85F, .mist = 0.6F, .lamps = 1.0F,
-                   .metal = 1.0F, .bounce = 0.6F, .night = 1.0F, .trace = 0, .bounces = 0}}};
+                   .metal = 1.0F, .bounce = 0.6F, .night = 1.0F, .trace = 0, .bounces = 0, .detail = 1, .mirrors = true,
+                   .adapt = false}}};
 constexpr std::string_view kMajoraTitle = "0004000000125500";
 
 std::vector<std::string> switchChoices() {
@@ -260,6 +266,21 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
     bounces.choices.push_back(std::format("{}", count));
   }
   items_.push_back(std::move(bounces));
+  Option detail;
+  detail.id = kDetailId;
+  detail.label = "Shading detail";
+  detail.category = kDisplay;
+  detail.group = kPictureGroup;
+  // By Settings::SceneShading's detail, from its 1 on.
+  detail.choices = {"Normal", "High"};
+  items_.push_back(std::move(detail));
+  Option adapt;
+  adapt.id = kAdaptId;
+  adapt.label = "Dynamically adjust quality";
+  adapt.category = kDisplay;
+  adapt.group = kPictureGroup;
+  adapt.choices = switchChoices();
+  items_.push_back(std::move(adapt));
   if (hud) {
     Option size;
     size.id = kHudSizeId;
@@ -448,6 +469,10 @@ void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
         std::ranges::find(items_, kTracingId, &Option::id)->value;
     Settings::values.scene_shading->bounces =
         std::ranges::find(items_, kBouncesId, &Option::id)->value;
+    Settings::values.scene_shading->detail =
+        std::ranges::find(items_, kDetailId, &Option::id)->value + 1U;
+    Settings::values.scene_shading->adapt =
+        std::ranges::find(items_, kAdaptId, &Option::id)->value != 0;
   }
   if (blockCount_ == 0) {
     return;

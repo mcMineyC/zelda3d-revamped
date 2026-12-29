@@ -258,7 +258,7 @@ function Tour([string]$game, [string]$pass, [bool]$async, [bool]$cold, [string]$
 # A place's pictures with each choice of the option Shading, then what the last one costs: the same
 # way run with it off and on by turns.
 function Shade($run, [string]$name) {
-    $entry = [ordered]@{ name = $name; off = $null; on = $null; paths = $null; bounces = $null }
+    $entry = [ordered]@{ name = $name; off = $null; on = $null; paths = $null; bounces = $null; high = $null; held = $null }
     foreach ($choice in 0, 1, 2) {
         [void](Send $run "option shading $choice")
         # The followed light settles over some pictures.
@@ -305,7 +305,23 @@ function Shade($run, [string]$name) {
     [void](Send $run 'run 3')
     [void](Send $run "shot $name-3.png")
     Move-Item (Join-Path $work "$name-3.png") $out -ErrorAction SilentlyContinue
+    # The heaviest there is, held in check by the app: the first turn is for it to find what it can do.
+    [void](Send $run 'option tracing 2')
+    [void](Send $run 'option shading_detail 1')
+    [void](Send $run 'time 10')
+    $answer = Send $run 'time 90'
+    $entry.high = Summary ([double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) }))
+    [void](Send $run 'option adapt_quality 1')
+    [void](Send $run 'time 240')
+    $answer = Send $run 'time 90'
+    $entry.held = Summary ([double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) }))
+    [void](Send $run 'option adapt_quality 0')
     [void](Send $run 'cstick 0 0')
+    [void](Send $run 'run 20')
+    [void](Send $run "shot $name-high.png")
+    Move-Item (Join-Path $work "$name-high.png") $out -ErrorAction SilentlyContinue
+    [void](Send $run 'option shading_detail 0')
+    Write-Host "  ${name}: high detail p50 $($entry.high.p50) p99 $($entry.high.p99) over 33: $($entry.high.over33); adjusted p50 $($entry.held.p50) p99 $($entry.held.p99) over 33: $($entry.held.over33)"
     $entry.off = Summary $times[0]
     $entry.on = Summary $times[2]
     $entry.paths = Summary $times[3]
@@ -473,6 +489,9 @@ foreach ($game in $Games) {
         $core = Join-Path $out "$game-shading-core.log"
         $rays = (Test-Path $core) -and ([IO.File]::ReadAllText($core) -match '[1-9]\d* triangles for rays')
         Check "$game light is traced through the models" $rays "path traced frames over 33 ms: $(($made | ForEach-Object { $_.paths.over33 } | Measure-Object -Sum).Sum)"
+        $high = ($made | ForEach-Object { $_.high.over33 } | Measure-Object -Sum).Sum
+        $held = ($made | ForEach-Object { $_.held.over33 } | Measure-Object -Sum).Sum
+        Check "$game quality is adjusted to the load" ($made.Count -gt 0 -and ($held -lt $high -or $held -le 2)) "frames over 33 ms, path traced in high detail: $high, adjusted $held"
         Check "$game shading tour" (-not $shaded.failure -and $shaded.exit -eq 0 -and $made.Count -gt 0) "$($made.Count) places, exit $($shaded.exit) $($shaded.failure)"
         Check "$game shading keeps the pace" ($made.Count -gt 0 -and $on -le $off) "frames over 33 ms: on $on, off $off"
         continue

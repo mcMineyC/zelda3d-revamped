@@ -340,6 +340,11 @@ changes the row the cursor is on.
 - Bounces per picture (Auto, 1 to 8) is how many ways light thrown on by lit surfaces is followed from each
   point in a picture. More is less grainy and costs more. Auto is 2 on screen and 1 path traced; with
   Traced light off it does nothing.
+- Shading detail (Normal, High) is how finely shadows, corners and lamp light are drawn: at about 600 lines, or
+  as finely as the picture, which takes up to four times as long.
+- Dynamically adjust quality (off by default) lowers the shading step by step while pictures come late or it takes the graphics
+  card too long, and raises it again once there is time: detail, traced mirrors, bounces, path tracing, then coarser
+  light and none traced (`SceneShading::Adapt`). The options themselves, the resolution and the textures stay.
 - Visual quality, the first row of Display, sets the options that cost the most to draw together
   (`kQualities` in `game_options.cpp`); one a game does not have is left out:
 
