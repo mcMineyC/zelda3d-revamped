@@ -321,6 +321,20 @@ function Shade($run, [string]$name) {
     [void](Send $run "shot $name-high.png")
     Move-Item (Join-Path $work "$name-high.png") $out -ErrorAction SilentlyContinue
     [void](Send $run 'option shading_detail 0')
+    # The game's own picture of the same view: an arrival's first pictures are often its introduction.
+    [void](Send $run 'option shading 0')
+    [void](Send $run 'run 4')
+    [void](Send $run "shot $name-off.png")
+    Move-Item (Join-Path $work "$name-off.png") $out -ErrorAction SilentlyContinue
+    # And shaded as it is played, for a pair of them.
+    [void](Send $run 'option shading 2')
+    [void](Send $run 'option tracing 1')
+    [void](Send $run 'run 20')
+    [void](Send $run "shot $name-on.png")
+    Move-Item (Join-Path $work "$name-on.png") $out -ErrorAction SilentlyContinue
+    # On its battery the graphics card may be held to 30 frames a second.
+    $battery = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+    if ($battery.Count -gt 0 -and $battery[0].BatteryStatus -eq 1) { Write-Host "  ${name}: ON BATTERY, $($battery[0].EstimatedChargeRemaining)%" }
     Write-Host "  ${name}: high detail p50 $($entry.high.p50) p99 $($entry.high.p99) over 33: $($entry.high.over33); adjusted p50 $($entry.held.p50) p99 $($entry.held.p99) over 33: $($entry.held.over33)"
     $entry.off = Summary $times[0]
     $entry.on = Summary $times[2]
