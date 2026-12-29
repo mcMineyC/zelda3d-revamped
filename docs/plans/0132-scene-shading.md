@@ -46,7 +46,9 @@ switched by a setting.
   one of its lights stands where the time of day puts the sun, or across from it: angle `360 * time - 90` degrees in the world's XY
   plane, Z a sixth of Y. Rooms have lights that stand still. The time is `surroundings_time`: OoT3D's `skyboxTime`, MM3D's `time`.
 - "Dynamically adjust quality" (`SceneShading::Adapt`): the graphics card's own times for the shading, read eight pictures later, and
-  the time between pictures. Over 14 ms, or several pictures late with the shading over 5 ms, lowers it a step; it is raised after
+  the time between pictures. Over 14 ms, or pictures that keep
+  coming late for most of a second with the shading over 5 ms, lowers it a step. Late pictures in the three seconds after a place
+  loads do not count, nor does a short burst: those are loading. It is raised after
   four seconds when the step's measured worth fits in 10.5 ms, else after 15, and twice as long each time that was too soon. The log
   tells each change as `[quality]`.
 - The effects fade with the scene's fog. The sky is only graded.
