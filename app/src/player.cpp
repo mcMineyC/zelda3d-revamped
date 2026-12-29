@@ -4,14 +4,31 @@
 #include "game_options.hpp"
 #include "game_window.hpp"
 #include "keyboard_applet.hpp"
+#include "local_time.hpp"
 #include "mod_swap.hpp"
 #include "pad_input.hpp"
 #include "slot_link.hpp"
 #include "frame_interpolation.hpp"
 
+#include "common/settings.h"
+
 #include <lucent/log.h>
+#include <lucent/text.h>
+
+#include <algorithm>
+#include <ctime>
+#include <system_error>
+#include <vector>
 
 namespace z3d::app {
+
+namespace {
+
+// Less than half a second: a flicker shows between presents beside each other.
+constexpr unsigned kMarkFrames = 24;
+constexpr size_t kMarksKept = 10;
+
+} // namespace
 
 Player::Left Player::run() {
   // The key that left the picker or a screen over the game would otherwise press something.
@@ -21,6 +38,7 @@ Player::Left Player::run() {
   } while (pad_.gameInputHeld() && !window_.closeRequested());
   (void)window_.takeMenuRequest();
   (void)window_.takeReportRequest();
+  (void)window_.takeMarkRequest();
   (void)window_.takeSettingsRequest();
   (void)link_.takeOptionsRequest();
   const bool interpolate = options_.frameInterpolation();
@@ -56,9 +74,17 @@ Player::Left Player::run() {
       left = Left::Report;
       break;
     }
-    emulator_.runFrames(1, recorder_ ? Emulator::Capture::Top : Emulator::Capture::None);
+    if (window_.takeMarkRequest()) {
+      mark();
+    }
+    emulator_.runFrames(1, recorder_ || markFrames_ != 0 ? Emulator::Capture::Top
+                                                         : Emulator::Capture::None);
     if (recorder_) {
       recorder_->add(emulator_.frame());
+    }
+    if (markFrames_ != 0) {
+      --markFrames_;
+      marked_->add(emulator_.frame());
     }
     swapMods();
     if (std::chrono::steady_clock::now() >= report) {
@@ -69,6 +95,33 @@ Player::Left Player::run() {
   }
   interpolation_.setMode(FrameInterpolation::Mode::Off);
   return left;
+}
+
+void Player::mark() {
+  namespace fs = std::filesystem;
+  ++Settings::values.scene_marks;
+  std::error_code failed;
+  const fs::path folder = marks_ / localTime(std::time(nullptr), "%Y%m%d-%H%M%S");
+  fs::create_directories(folder, failed);
+  if (failed) {
+    lucent::warn("flicker", "no folder for the pictures: {}", failed.message());
+    return;
+  }
+  std::vector<fs::path> kept;
+  for (const fs::directory_entry &each : fs::directory_iterator(marks_, failed)) {
+    if (each.is_directory(failed)) {
+      kept.push_back(each.path());
+    }
+  }
+  // Their names are their times.
+  std::ranges::sort(kept);
+  for (size_t i = 0; i + kMarksKept < kept.size(); ++i) {
+    fs::remove_all(kept[i], failed);
+  }
+  marked_.emplace(folder);
+  markFrames_ = kMarkFrames;
+  lucent::info("flicker", "marked by the player: {} pictures in {}", kMarkFrames,
+               lucent::text::utf8(folder));
 }
 
 void Player::swapMods() {

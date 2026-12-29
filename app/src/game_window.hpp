@@ -55,6 +55,9 @@ inline constexpr SDL_Scancode kMenuKey = SDL_SCANCODE_F10;
 inline constexpr SDL_GamepadButton kMenuButton = SDL_GAMEPAD_BUTTON_GUIDE;
 // Holds the game and opens a bug report on it (bug_report_screen.hpp).
 inline constexpr SDL_Scancode kReportKey = SDL_SCANCODE_B;
+// The player saw the picture flicker (player.hpp); on a pad the left stick's click with the chord.
+inline constexpr SDL_Scancode kMarkKey = SDL_SCANCODE_F8;
+inline constexpr SDL_GamepadButton kMarkButton = SDL_GAMEPAD_BUTTON_LEFT_STICK;
 // Holds the game and opens its options over it (options_menu.hpp); the pad's View with the chord
 // held is the game's instead (pad_input.hpp).
 inline constexpr SDL_Scancode kSettingsKey = SDL_SCANCODE_ESCAPE;
@@ -162,6 +165,11 @@ public:
     return std::exchange(reportRequested_, false);
   }
 
+  // kMarkKey or kMarkButton since the last call.
+  [[nodiscard]] bool takeMarkRequest() {
+    return std::exchange(markRequested_, false);
+  }
+
   // kSettingsKey or kSettingsButton since the last call: a game's options, or back out of them.
   [[nodiscard]] bool takeSettingsRequest() {
     return std::exchange(settingsRequested_, false);
@@ -228,6 +236,7 @@ private:
   bool closeRequested_ = false;
   bool menuRequested_ = false;
   bool reportRequested_ = false;
+  bool markRequested_ = false;
   bool settingsRequested_ = false;
   bool settingsByKey_ = false;
   std::optional<ModKey> modKey_;

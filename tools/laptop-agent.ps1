@@ -72,6 +72,7 @@ if (-not $KeyReady -and -not (Transfer @("ls $Remote"))) {
     if (-not (Transfer @("ls $Remote"))) { throw "$Server does not take the key" }
 }
 
+$up = (Get-Date).AddHours(-1)
 $sent = @{}
 $parts = @{}
 # Sends what is new of each file; one that got shorter was begun again, and goes on as the next part.
@@ -106,7 +107,23 @@ function SendLogs([hashtable]$files) {
 
 function PlayLogs {
     $logs = @{ 'play.log' = Join-Path $Folder 'play.log'; 'launcher-play.log' = Join-Path $Folder 'launcher-play.log' }
-    if ($env:APPDATA) { $logs['play-core.log'] = Join-Path $env:APPDATA 'z3d/Azahar/log/z3d_core.log' }
+    # Where the game keeps its data: on its own, and as RecompLauncher starts it.
+    $homes = @()
+    if ($env:APPDATA) { $homes += Join-Path $env:APPDATA 'z3d' }
+    $installed = LauncherInstall
+    if ($installed) { $homes += Join-Path $installed 'recompdata' }
+    $newest = [DateTime]::MinValue
+    foreach ($data in $homes) {
+        $core = Join-Path $data 'Azahar/log/z3d_core.log'
+        if ((Test-Path $core) -and (Get-Item $core).LastWriteTime -gt $newest) {
+            $newest = (Get-Item $core).LastWriteTime
+            $logs['play-core.log'] = $core
+        }
+        # The pictures of the flickers the player marked, each once it is whole.
+        Get-ChildItem -Recurse -File (Join-Path $data 'flicker') -Filter '*.png' -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -gt $up -and $_.LastWriteTime -lt (Get-Date).AddSeconds(-3) } |
+            ForEach-Object { $logs["flicker-$($_.Directory.Name)-$($_.Name)"] = $_.FullName }
+    }
     return $logs
 }
 
@@ -379,7 +396,7 @@ function RunTest($build) {
     $began = Get-Date
     # An earlier test's files of the same names are whole: this one's go beside them, not after them.
     foreach ($name in @($sent.Keys)) {
-        if ($name -in 'agent.log', 'usage.csv', 'play.log', 'launcher-play.log', 'play-core.log') { continue }
+        if ($name -in 'agent.log', 'usage.csv', 'play.log', 'launcher-play.log', 'play-core.log' -or $name -like 'flicker-*') { continue }
         $parts[$name] = 1 + $parts[$name]
         $sent[$name] = 0
     }

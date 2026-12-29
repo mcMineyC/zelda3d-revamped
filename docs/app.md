@@ -138,7 +138,10 @@ The left mouse button on the bottom screen is the stylus where it shows. `z3d --
 every key and mouse binding, a `<table>\t<name>\t<key>` line each; the tools read their keys
 from it (`tools/z3dmods/app_keys.py`). In the window F10 or Guide returns to the picker, F5
 reads the patch again, F6 takes it out or puts it back, F7 switches the textures, F11 or
-Alt+Enter switches fullscreen.
+Alt+Enter switches fullscreen. F8, or on a pad the left stick's click with LB held, marks a
+flicker: the next 24 pictures go to a folder of `<user>/flicker` and the core's log tells how the
+scenes before were shaded. That log also tells by itself, as `[flicker]`, when something in the
+shading goes and comes back within a few pictures.
 Esc or the pad's View (without LB) in a game holds it for its options (`OptionsMenu` on the menu
 canvas, the picker's X screen); Esc or View go back, as B or X does from its categories, and the
 same game plays on. `main.cpp`'s

@@ -247,6 +247,7 @@ void GameWindow::listKeys(std::ostream &out) {
   out << "window\tmenu\t" << SDL_GetScancodeName(kMenuKey) << '\n';
   out << "window\tfullscreen\t" << SDL_GetScancodeName(kFullscreenKey) << '\n';
   out << "window\treport\t" << SDL_GetScancodeName(kReportKey) << '\n';
+  out << "window\tmark\t" << SDL_GetScancodeName(kMarkKey) << '\n';
   out << "window\tsettings\t" << SDL_GetScancodeName(kSettingsKey) << '\n';
   for (const ModKeyBinding &binding : kModKeys) {
     out << "window\t" << binding.name << '\t' << SDL_GetScancodeName(binding.key) << '\n';
@@ -342,6 +343,8 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
         menuRequested_ = true;
       } else if (event.key.scancode == kReportKey && inGame) {
         reportRequested_ = true;
+      } else if (event.key.scancode == kMarkKey && inGame) {
+        markRequested_ = true;
       } else if (event.key.scancode == kSettingsKey || event.key.scancode == kBackKey) {
         settingsRequested_ = true;
         settingsByKey_ = true;
@@ -355,6 +358,14 @@ void GameWindow::pump(bool inGame, const std::function<void(const SDL_Event &)> 
       pad_.wentDown(event.gbutton.which, static_cast<SDL_GamepadButton>(event.gbutton.button));
       if (event.gbutton.button == kMenuButton) {
         menuRequested_ = true;
+      } else if (SDL_Gamepad *const pad = SDL_GetGamepadFromID(event.gbutton.which);
+                 event.gbutton.button == kMarkButton && inGame &&
+                 SDL_GetGamepadButton(pad, PadInput::kChord)) {
+        markRequested_ = true;
+        // Felt, so that the player knows it is taken.
+        constexpr Uint16 kStrength = 0x6000;
+        constexpr Uint32 kMs = 200;
+        SDL_RumbleGamepad(pad, kStrength, kStrength, kMs);
       } else if (event.gbutton.button == kSettingsButton &&
                  !SDL_GetGamepadButton(SDL_GetGamepadFromID(event.gbutton.which),
                                        PadInput::kChord)) {

@@ -155,7 +155,7 @@ void play(const AppConfig &config, GameWindow &window, PadInput &pad, Emulator &
     const OcarinaListener listener(emulator, link, options, config, manifest);
     FrameInterpolation interpolation(emulator, manifest);
     Player player(emulator, window, mods, options, pad, link, interpolation, *keyboard,
-                  config.record);
+                  config.record, config.userDir / "flicker");
     bool remake = false;
     while (!remake) {
       const Player::Left left = player.run();

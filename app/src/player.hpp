@@ -4,7 +4,8 @@
 // keys swap the running game's mods (mod_swap.hpp). Frame interpolation is on while it plays when
 // the game's option asks for it, and the pacing (ticks, vblanks and the window's flips) and the
 // replays' outcomes are logged every kPacingReport. With a record folder, each present's top screen
-// is saved there, numbered from 0.
+// is saved there, numbered from 0. When the player marks a flicker (kMarkKey), the next presents
+// are saved in a folder of <user>/flicker and the core logs how the scenes before were shaded.
 #pragma once
 
 #include "frame_recorder.hpp"
@@ -32,9 +33,10 @@ class Player {
 public:
   Player(Emulator &emulator, GameWindow &window, ModSwap &mods, const GameOptions &options,
          PadInput &pad, SlotLink &link, FrameInterpolation &interpolation,
-         const KeyboardApplet &keyboard, std::filesystem::path record)
+         const KeyboardApplet &keyboard, std::filesystem::path record,
+         std::filesystem::path marks)
       : emulator_(emulator), window_(window), mods_(mods), options_(options), pad_(pad),
-        link_(link), interpolation_(interpolation), keyboard_(keyboard) {
+        link_(link), interpolation_(interpolation), keyboard_(keyboard), marks_(std::move(marks)) {
     if (!record.empty()) {
       recorder_.emplace(std::move(record));
     }
@@ -48,6 +50,7 @@ public:
 
 private:
   void swapMods();
+  void mark();
 
   Emulator &emulator_;
   GameWindow &window_;
@@ -58,6 +61,10 @@ private:
   FrameInterpolation &interpolation_;
   const KeyboardApplet &keyboard_;
   std::optional<FrameRecorder> recorder_;
+  // The folder of the marks' folders, the last mark's pictures and how many are still to come.
+  std::filesystem::path marks_;
+  std::optional<FrameRecorder> marked_;
+  unsigned markFrames_ = 0;
 };
 
 } // namespace z3d::app
