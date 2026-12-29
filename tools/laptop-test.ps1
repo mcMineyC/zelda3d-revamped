@@ -273,7 +273,7 @@ function Shade($run, [string]$name) {
     Move-Item (Join-Path $work "$name-untraced.png") $out -ErrorAction SilentlyContinue
     # And through the scene's models; what catches them is still being compiled the first time.
     [void](Send $run 'option tracing 2')
-    [void](Send $run 'run 90')
+    [void](Send $run 'run 60')
     [void](Send $run "shot $name-paths.png")
     Move-Item (Join-Path $work "$name-paths.png") $out -ErrorAction SilentlyContinue
     # As many bounces as there are to choose.
@@ -281,7 +281,7 @@ function Shade($run, [string]$name) {
     [void](Send $run 'run 20')
     [void](Send $run "shot $name-bounces.png")
     Move-Item (Join-Path $work "$name-bounces.png") $out -ErrorAction SilentlyContinue
-    $answer = Send $run 'time 60'
+    $answer = Send $run 'time 30'
     $entry.bounces = Summary ([double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) }))
     Write-Host "  ${name}: path traced, 8 bounces, standing still: p50 $($entry.bounces.p50) p99 $($entry.bounces.p99) over 33: $($entry.bounces.over33)"
     [void](Send $run 'option bounces 0')
@@ -290,13 +290,13 @@ function Shade($run, [string]$name) {
     $times = @{ 0 = @(); 2 = @(); 3 = @() }
     [void](Send $run 'cstick 26000 0')
     # A first turn that is not counted: what comes into view for the first time is slow by itself.
-    [void](Send $run 'time 240')
+    [void](Send $run 'time 120')
     foreach ($choice in 0, 2, 3, 0, 2, 3) {
         [void](Send $run "option shading $([Math]::Min($choice, 2))")
         [void](Send $run "option tracing $(if ($choice -eq 3) { 2 } else { 1 })")
         # The change itself is not counted either.
         [void](Send $run 'time 10')
-        $answer = Send $run 'time 90'
+        $answer = Send $run 'time 60'
         # Each frame's time as it comes, for whoever watches from elsewhere.
         [IO.File]::AppendAllText((Join-Path $out 'frames.csv'), "$(Get-Date -Format 'HH:mm:ss'),$name,$choice,$($answer.Substring(3))`n", $utf8)
         $times[$choice] += [double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) })
@@ -309,11 +309,11 @@ function Shade($run, [string]$name) {
     [void](Send $run 'option tracing 2')
     [void](Send $run 'option shading_detail 1')
     [void](Send $run 'time 10')
-    $answer = Send $run 'time 90'
+    $answer = Send $run 'time 60'
     $entry.high = Summary ([double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) }))
     [void](Send $run 'option adapt_quality 1')
     [void](Send $run 'time 240')
-    $answer = Send $run 'time 90'
+    $answer = Send $run 'time 60'
     $entry.held = Summary ([double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) }))
     [void](Send $run 'option adapt_quality 0')
     [void](Send $run 'cstick 0 0')
@@ -374,13 +374,13 @@ function ShadingTour([string]$game, [string]$dump) {
             [void](Settle $run @('none', 'start', 'b', 'a') 40)
             $asked = Send $run ('debug warp {0:x}' -f [int]$place.entrance)
             if ($asked -eq 'ok') {
-                [void](Send $run 'run 240')
+                [void](Send $run 'run 150')
                 # Majora's Mask tells the day first, on black.
                 if ($number -eq 1) { [void](Send $run 'run 360') }
                 # Every other place by night.
                 if ($number % 2 -eq 0 -and (Settle $run @('none', 'b', 'a') 20)) {
                     Write-Host "  night: $(Send $run 'debug time 0 2')"
-                    [void](Send $run 'run 240')
+                    [void](Send $run 'run 150')
                 }
                 Write-Host "  $game $number is $($place.name)"
                 $result.places += , (Shade $run "$game-$number")
