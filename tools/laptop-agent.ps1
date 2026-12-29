@@ -450,10 +450,15 @@ while ($true) {
         $build = Fetch
         if ($build) {
             UpdateAgent
-            ToLauncher $build
-            $app = AppFolder $build.place
-            [IO.File]::WriteAllText((Join-Path $Folder 'play.cmd'),
-                "@echo off`r`n`"$app\zelda3d-revamped.exe`" 2> `"$Folder\play.log`"`r`n", [Text.Encoding]::Default)
+            # One that is only to be tested leaves the player's game as it is.
+            if ((Get-Content -Raw (Join-Path $Folder 'current.json') | ConvertFrom-Json).test_only) {
+                Tell "build $($build.id) is only tested: RecompLauncher keeps the build it has"
+            } else {
+                ToLauncher $build
+                $app = AppFolder $build.place
+                [IO.File]::WriteAllText((Join-Path $Folder 'play.cmd'),
+                    "@echo off`r`n`"$app\zelda3d-revamped.exe`" 2> `"$Folder\play.log`"`r`n", [Text.Encoding]::Default)
+            }
             $done = (Test-Path $tested) -and (@(Get-Content $tested) -contains $build.id)
             if (-not $done -or $again) {
                 if (Playing) {

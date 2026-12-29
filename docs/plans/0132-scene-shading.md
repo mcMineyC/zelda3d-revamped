@@ -38,6 +38,6 @@ switched by a setting.
 
 ## Checks
 
-- `tools/publish-build.sh <zip> <what> shading` publishes a build whose laptop test takes pictures with each choice at the same spot,
+- `tools/publish-build.sh <zip> <what> shading [test-only]` publishes a build whose laptop test takes pictures with each choice at the same spot,
   by day and by night, on the title and paused, and times it off and on by turns.
 - `scenes on` on the app's stdin logs the order of the draws, the lights and the projection of each new kind of picture.
