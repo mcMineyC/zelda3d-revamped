@@ -80,20 +80,20 @@ constexpr std::array kShadings{
             .ocarina = {.occlusion = 0.65F, .shadow = 0.55F, .relief = 0.22F, .glow = 0.25F,
                    .contrast = 0.12F, .saturation = 1.04F, .tone = 0.25F, .vignette = 0.0F,
                    .reflection = 0.7F, .shafts = 0.2F, .mist = 0.08F, .lamps = 0.5F,
-                   .metal = 0.6F, .bounce = 0.35F, .trace = 0, .bounces = 0},
+                   .metal = 0.6F, .bounce = 0.35F, .night = 0.4F, .trace = 0, .bounces = 0},
             .majora = {.occlusion = 0.75F, .shadow = 0.6F, .relief = 0.26F, .glow = 0.35F,
                    .contrast = 0.18F, .saturation = 1.0F, .tone = 0.4F, .vignette = 0.08F,
                    .reflection = 0.8F, .shafts = 0.35F, .mist = 0.18F, .lamps = 0.65F,
-                   .metal = 0.7F, .bounce = 0.4F, .trace = 0, .bounces = 0}},
+                   .metal = 0.7F, .bounce = 0.4F, .night = 0.55F, .trace = 0, .bounces = 0}},
     Shading{.label = "Moody",
             .ocarina = {.occlusion = 0.9F, .shadow = 0.75F, .relief = 0.34F, .glow = 0.45F,
                    .contrast = 0.3F, .saturation = 0.96F, .tone = 0.6F, .vignette = 0.16F,
                    .reflection = 0.9F, .shafts = 0.4F, .mist = 0.22F, .lamps = 0.8F,
-                   .metal = 0.85F, .bounce = 0.5F, .trace = 0, .bounces = 0},
+                   .metal = 0.85F, .bounce = 0.5F, .night = 0.75F, .trace = 0, .bounces = 0},
             .majora = {.occlusion = 1.0F, .shadow = 0.85F, .relief = 0.42F, .glow = 0.65F,
                    .contrast = 0.42F, .saturation = 0.9F, .tone = 1.0F, .vignette = 0.28F,
                    .reflection = 1.0F, .shafts = 0.85F, .mist = 0.6F, .lamps = 1.0F,
-                   .metal = 1.0F, .bounce = 0.6F, .trace = 0, .bounces = 0}}};
+                   .metal = 1.0F, .bounce = 0.6F, .night = 1.0F, .trace = 0, .bounces = 0}}};
 constexpr std::string_view kMajoraTitle = "0004000000125500";
 
 std::vector<std::string> switchChoices() {

@@ -152,3 +152,5 @@ surroundings_light_next = ["LightNode.next"]
 surroundings_light_position = ["LightInfo.pos"]
 surroundings_light_color = ["LightInfo.color"]
 surroundings_light_radius = ["LightInfo.radius"]
+# The time of day that the sky and the lights follow.
+surroundings_time = ["gSaveContext", "SaveContext.skyboxTime"]

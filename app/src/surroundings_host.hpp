@@ -1,6 +1,6 @@
 // What stands round the 3D scene and its picture does not tell, for the core's shading of it
 // (Settings::SceneSurroundings): the water boxes of the scene's collision and the point lights of
-// the play state's light list, and its view, read when the core shades a picture.
+// the play state's light list, its view and the time of day, read when the core shades a picture.
 #pragma once
 
 #include <cstdint>
@@ -27,7 +27,7 @@ public:
 
 private:
   // Guest addresses and offsets: the global with the play state's pointer, then in the play state,
-  // the collision header, a light's node and its info.
+  // the collision header, a light's node and its info; `time` is the clock's own address.
   struct Layout {
     uint32_t play;
     uint32_t collision;
@@ -40,6 +40,7 @@ private:
     uint32_t lightPosition;
     uint32_t lightColor;
     uint32_t lightRadius;
+    uint32_t time;
     uint32_t viewEye;
     uint32_t viewAt;
     uint32_t viewUp;

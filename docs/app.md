@@ -332,7 +332,7 @@ changes the row the cursor is on.
   sets the core's `scene_shading`, which the next frame is drawn with: occlusion, short shadows from
   the scene's key light, a glow and a grade, shadow maps, water reflections, light shafts, mist and
   lamp light, on the 3D scene and not on the HUD (plan 0132). Metal mirrors the scene, and effects
-  that glow light what is near them.
+  that glow light what is near them. Nights outdoors are darker, bright ground and walls the most.
 - Traced light (Off, On screen, Path traced) is how the shading follows light from lamps, effects and
   lit surfaces: not at all, over what the picture shows, or by rays through the models the game drew.
   The last needs a graphics card that traces rays (`VK_KHR_ray_query` and `VK_EXT_transform_feedback`);

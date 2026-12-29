@@ -40,6 +40,9 @@ switched by a setting.
 - The key light's rays pass through what is drawn only from its other side, as the shadow map does: a room's roof casts no shadow.
 - Rays do not meet draws with an alpha test, whose textures cut holes in them. The shadow map still has those. What rays meet outside
   the picture has its corners' colours and no texture.
+- Night darkens what is outdoors, what is bright the most, before lamps light it (`SceneShading::NightOf`). A scene is outdoors when
+  one of its lights stands where the time of day puts the sun, or across from it: angle `360 * time - 90` degrees in the world's XY
+  plane, Z a sixth of Y. Rooms have lights that stand still. The time is `surroundings_time`: OoT3D's `skyboxTime`, MM3D's `time`.
 - The effects fade with the scene's fog. The sky is only graded.
 - Where the scene ends: the first flat draw over it after its models, by constant 89's w of the games' model shader and a
   projection without perspective or no depth test. Flat draws in the scene (the sky's, effects) do not end it, nor do any

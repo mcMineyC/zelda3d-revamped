@@ -36,6 +36,8 @@ static_assert(sizeof(WaterBox) == 0x10);
 constexpr uint32_t kRoomShift = 13;
 constexpr uint32_t kRoomAll = 0x3F;
 constexpr uint32_t kSkipped = 0x80000;
+// A day on the games' clocks, from midnight.
+constexpr float kDay = 0x10000;
 
 } // namespace
 
@@ -68,6 +70,7 @@ SurroundingsHost::SurroundingsHost(const Emulator &emulator, const std::filesyst
                    .lightPosition = field("surroundings_light_position"),
                    .lightColor = field("surroundings_light_color"),
                    .lightRadius = field("surroundings_light_radius"),
+                   .time = field("surroundings_time"),
                    .viewEye = field("view_eye"),
                    .viewAt = field("view_at"),
                    .viewUp = field("view_up")};
@@ -102,6 +105,7 @@ Settings::SceneSurroundings SurroundingsHost::look() const {
     out.camera = {.eye = read<Vector>(play + layout_->viewEye),
                   .at = read<Vector>(play + layout_->viewAt),
                   .up = read<Vector>(play + layout_->viewUp)};
+    out.time = static_cast<float>(read<uint16_t>(layout_->time)) / kDay;
   }
   return out;
 }
