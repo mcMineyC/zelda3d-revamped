@@ -67,7 +67,10 @@ SurroundingsHost::SurroundingsHost(const Emulator &emulator, const std::filesyst
                    .lightNext = field("surroundings_light_next"),
                    .lightPosition = field("surroundings_light_position"),
                    .lightColor = field("surroundings_light_color"),
-                   .lightRadius = field("surroundings_light_radius")};
+                   .lightRadius = field("surroundings_light_radius"),
+                   .viewEye = field("view_eye"),
+                   .viewAt = field("view_at"),
+                   .viewUp = field("view_up")};
   Settings::values.scene_surroundings = [this] {
     return look();
   };
@@ -95,6 +98,10 @@ Settings::SceneSurroundings SurroundingsHost::look() const {
   if (play != 0) {
     addWater(play, out);
     addLights(play, out);
+    using Vector = std::array<float, 3>;
+    out.camera = {.eye = read<Vector>(play + layout_->viewEye),
+                  .at = read<Vector>(play + layout_->viewAt),
+                  .up = read<Vector>(play + layout_->viewUp)};
   }
   return out;
 }

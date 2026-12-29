@@ -330,6 +330,8 @@ function ShadingTour([string]$game, [string]$dump) {
             $asked = Send $run ('debug warp {0:x}' -f [int]$place.entrance)
             if ($asked -eq 'ok') {
                 [void](Send $run 'run 240')
+                # Majora's Mask tells the day first, on black.
+                if ($number -eq 1) { [void](Send $run 'run 360') }
                 # Every other place by night.
                 if ($number % 2 -eq 0 -and (Settle $run @('none', 'b', 'a') 20)) {
                     Write-Host "  night: $(Send $run 'debug time 0 2')"

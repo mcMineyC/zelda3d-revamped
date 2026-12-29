@@ -1,6 +1,6 @@
 // What stands round the 3D scene and its picture does not tell, for the core's shading of it
 // (Settings::SceneSurroundings): the water boxes of the scene's collision and the point lights of
-// the play state's light list, read when the core shades a picture.
+// the play state's light list, and its view, read when the core shades a picture.
 #pragma once
 
 #include <cstdint>
@@ -40,6 +40,9 @@ private:
     uint32_t lightPosition;
     uint32_t lightColor;
     uint32_t lightRadius;
+    uint32_t viewEye;
+    uint32_t viewAt;
+    uint32_t viewUp;
   };
 
   template <typename T> [[nodiscard]] T read(uint32_t address) const;

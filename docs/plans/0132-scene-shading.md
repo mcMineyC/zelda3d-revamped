@@ -26,8 +26,12 @@ switched by a setting.
 - The point lights of the play state's list (torches, lamps, fairies) light the surfaces near them and have a halo.
 - Water and lights are read by `app/src/surroundings_host`, by the offsets under `surroundings_` in each game's `interpolation.toml`.
 - The effects fade with the scene's fog. The sky is only graded.
-- Where the scene ends: the first flat draw after its models, by constant 89's w of the games' model shader. Models drawn after
-  something flat, as in the pause menu, are left alone.
+- Where the scene ends: the first flat draw over it after its models, by constant 89's w of the games' model shader and a
+  projection without perspective or no depth test. Flat draws in the scene (the sky's, effects) do not end it, nor do any
+  before eight solid models. The One Screen menus draw in a part of the picture (480x320), whose models are no scene.
+- The games draw the top screen at 480x400, its lines twice as fine.
+- Where the scene is seen from: the inverse view (constants 76 to 78) in OoT3D; MM3D has texture coordinates there, so its rooms'
+  model view (constants 4 to 6), the one nearest the play state's view.
 - The option "Shading" (Display, Picture): Original, Enhanced, Moody; the strengths are `kShadings` in `app/src/game_options.cpp`,
   stronger for Majora's Mask. Original is the default and leaves the picture as it was.
 - A model the game does not draw, being out of its view, casts no shadow. The games' blob shadows are still drawn (`real-shadows.md`).
