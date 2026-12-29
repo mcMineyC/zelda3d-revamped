@@ -33,6 +33,11 @@ switched by a setting.
   image of their own; where it matches the scene's depth the pixel is metal (`Mirrored`). It is worn metal: normals evened over the flat
   faces and roughened by the texture, a blurred mirror of the scene added to the game's own look, or sky over ground where nothing is
   met, and wide highlights with a bright middle. Strong red, green and blue are paint, which mirrors little.
+  Stone Tower's stone has the same kind of map for its gloss: a draw that stands where the world does is a part of the room and is no
+  metal (`OfTheRooms`), or the floor mirrors Link's boots as a light patch and the pass takes 6 to 10 ms.
+- Ice: the scene's collision polygons whose footstep material is ice (`SURFACE_MATERIAL_ICE`, both games) are drawn into an image of
+  their distance, and where that is the picture's the pixel mirrors the scene and the sky, more the flatter it is looked over (`Frozen`).
+  Ice of actors (blocks, platforms, frozen things) is not in the scene's collision.
 - The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
   surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
   recorded draw as its own vertex shader places it in view space, and an acceleration structure is built of them for each picture

@@ -10,8 +10,11 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace z3d::app {
 namespace {
@@ -36,6 +39,21 @@ static_assert(sizeof(WaterBox) == 0x10);
 constexpr uint32_t kRoomShift = 13;
 constexpr uint32_t kRoomAll = 0x3F;
 constexpr uint32_t kSkipped = 0x80000;
+// CollisionPoly and SurfaceType, the same in both games' decomps: COLPOLY_VERTEX_MASK and
+// SURFACE_MATERIAL_ICE.
+struct Polygon {
+  uint16_t type;
+  std::array<uint16_t, 3> vertices;
+  std::array<int16_t, 3> normal;
+  uint16_t unused;
+  float distance;
+};
+static_assert(sizeof(Polygon) == 0x14);
+constexpr uint32_t kVertexMask = 0x1FFF;
+constexpr uint32_t kMaterialMask = 0xF;
+constexpr uint32_t kIce = 0xC;
+// More than any scene of either game has.
+constexpr uint32_t kMaxPolygons = 0x4000;
 // A day on the games' clocks, from midnight.
 constexpr float kDay = 0x10000;
 
@@ -64,6 +82,10 @@ SurroundingsHost::SurroundingsHost(const Emulator &emulator, const std::filesyst
                    .room = field("surroundings_room"),
                    .waterCount = field("surroundings_water_count"),
                    .water = field("surroundings_water"),
+                   .polygonCount = field("surroundings_polygon_count"),
+                   .vertices = field("surroundings_vertices"),
+                   .polygons = field("surroundings_polygons"),
+                   .surfaces = field("surroundings_surfaces"),
                    .lights = field("surroundings_lights"),
                    .lightInfo = field("surroundings_light_info"),
                    .lightNext = field("surroundings_light_next"),
@@ -100,6 +122,7 @@ Settings::SceneSurroundings SurroundingsHost::look() const {
   const auto play = read<uint32_t>(layout_->play);
   if (play != 0) {
     addWater(play, out);
+    addIce(play, out);
     addLights(play, out);
     using Vector = std::array<float, 3>;
     out.camera = {.eye = read<Vector>(play + layout_->viewEye),
@@ -134,6 +157,43 @@ void SurroundingsHost::addWater(uint32_t play, Settings::SceneSurroundings &out)
                          .high_z = static_cast<float>(box.zMin + box.zLength),
                          .height = static_cast<float>(box.ySurface)});
   }
+}
+
+void SurroundingsHost::addIce(uint32_t play, Settings::SceneSurroundings &out) const {
+  const auto header = read<uint32_t>(play + layout_->collision);
+  if (header == 0) {
+    return;
+  }
+  const uint32_t count = read<uint16_t>(header + layout_->polygonCount);
+  const auto vertices = read<uint32_t>(header + layout_->vertices);
+  const auto polygons = read<uint32_t>(header + layout_->polygons);
+  const auto surfaces = read<uint32_t>(header + layout_->surfaces);
+  const std::array<uint32_t, 5> of = {header, count, vertices, polygons, surfaces};
+  if (of != iceOf_) {
+    iceOf_ = of;
+    ice_.reset();
+    std::vector<Polygon> all(count);
+    if (count == 0 || count > kMaxPolygons || vertices == 0 || polygons == 0 || surfaces == 0 ||
+        !emulator_.read(polygons, {reinterpret_cast<uint8_t *>(all.data()), all.size() * sizeof(Polygon)})) {
+      return;
+    }
+    std::vector<Settings::SceneSurroundings::Triangle> found;
+    for (const Polygon &polygon : all) {
+      const auto surface = read<std::array<uint32_t, 2>>(surfaces + polygon.type * 8U);
+      if ((surface[1] & kMaterialMask) != kIce) {
+        continue;
+      }
+      auto &triangle = found.emplace_back();
+      for (size_t i = 0; i < triangle.size(); ++i) {
+        const auto place = read<std::array<int16_t, 3>>(vertices + (polygon.vertices[i] & kVertexMask) * 6U);
+        triangle[i] = {static_cast<float>(place[0]), static_cast<float>(place[1]), static_cast<float>(place[2])};
+      }
+    }
+    if (!found.empty()) {
+      ice_ = std::make_shared<const std::vector<Settings::SceneSurroundings::Triangle>>(std::move(found));
+    }
+  }
+  out.ice = ice_;
 }
 
 void SurroundingsHost::addLights(uint32_t play, Settings::SceneSurroundings &out) const {

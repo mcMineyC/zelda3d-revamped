@@ -342,12 +342,14 @@ function ShadingTour([string]$game, [string]$dump) {
     $list = @($manifest.debug.areas | ForEach-Object { $_.places })
     if ($Places -gt 0 -and $Places -lt $list.Count) {
         # Water first, for what it reflects, in up to half of the places.
+        # Before them those that showed a fault or are there for one thing: ice, and stone with a gloss.
+        $named = @($list | Where-Object { @('Mountain Village', 'Snowhead Temple', 'Stone Tower Temple', 'Ice Cavern') -contains $_.name })
         $wet = @($list | Where-Object { $_.name -match 'Lake|Zora|Bay|Swamp|Water|River|Coast|Fishing' })
-        $most = [int][Math]::Floor($Places / 2)
+        $most = [int][Math]::Floor(($Places - $named.Count) / 2)
         if ($wet.Count -gt $most) { $wet = @(0..($most - 1) | ForEach-Object { $wet[[int][Math]::Floor($_ * $wet.Count / $most)] }) }
-        $dry = @($list | Where-Object { $wet -notcontains $_ })
-        $rest = $Places - $wet.Count
-        $list = $wet + @(0..($rest - 1) | ForEach-Object { $dry[[int][Math]::Floor($_ * $dry.Count / $rest)] })
+        $dry = @($list | Where-Object { $wet -notcontains $_ -and $named -notcontains $_ })
+        $rest = $Places - $wet.Count - $named.Count
+        $list = $named + $wet + @(0..($rest - 1) | ForEach-Object { $dry[[int][Math]::Floor($_ * $dry.Count / $rest)] })
     }
     $counts[$game] = $list.Count
     $first = $progress.done

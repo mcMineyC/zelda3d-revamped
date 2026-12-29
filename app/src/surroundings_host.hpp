@@ -3,6 +3,9 @@
 // the play state's light list, its view and the time of day, read when the core shades a picture.
 #pragma once
 
+#include <vector>
+#include <memory>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -34,6 +37,10 @@ private:
     uint32_t room;
     uint32_t waterCount;
     uint32_t water;
+    uint32_t polygonCount;
+    uint32_t vertices;
+    uint32_t polygons;
+    uint32_t surfaces;
     uint32_t lights;
     uint32_t lightInfo;
     uint32_t lightNext;
@@ -49,10 +56,14 @@ private:
   template <typename T> [[nodiscard]] T read(uint32_t address) const;
   [[nodiscard]] Settings::SceneSurroundings look() const;
   void addWater(uint32_t play, Settings::SceneSurroundings &out) const;
+  void addIce(uint32_t play, Settings::SceneSurroundings &out) const;
   void addLights(uint32_t play, Settings::SceneSurroundings &out) const;
 
   const Emulator &emulator_;
   std::optional<Layout> layout_;
+  // The ice of the scene whose collision is at this header, with its count and lists: read once.
+  mutable std::array<uint32_t, 5> iceOf_{};
+  mutable std::shared_ptr<const std::vector<Settings::SceneSurroundings::Triangle>> ice_;
 };
 
 } // namespace z3d::app

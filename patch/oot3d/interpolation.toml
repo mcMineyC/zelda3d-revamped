@@ -141,11 +141,15 @@ soft_sprite_regs = [
   [["EFFECT_SS_G_RIPPLE"], ["EffectSs.regs", "EFFECT_SS_G_RIPPLE_ALPHA"]],
 ]
 # What stands round the scene for its shading (app/src/surroundings_host.hpp): the scene's water
-# boxes and the point lights of the play state's light list.
+# boxes, its polygons of ice and the point lights of the play state's light list.
 surroundings_collision = ["PlayState.colCtx"]
 surroundings_room = ["PlayState.roomCtx", "RoomContext.curRoomNum"]
 surroundings_water_count = ["CollisionHeader.numWaterBoxes"]
 surroundings_water = ["CollisionHeader.waterBoxes"]
+surroundings_polygon_count = ["CollisionHeader.numPolygons"]
+surroundings_vertices = ["CollisionHeader.vertices"]
+surroundings_polygons = ["CollisionHeader.polygons"]
+surroundings_surfaces = ["CollisionHeader.surfaceTypes"]
 surroundings_lights = ["PlayState.lightCtx", "LightContext.listHead"]
 surroundings_light_info = ["LightNode.info"]
 surroundings_light_next = ["LightNode.next"]
