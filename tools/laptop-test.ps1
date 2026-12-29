@@ -278,6 +278,9 @@ function Shade($run, [string]$name) {
         [IO.File]::AppendAllText((Join-Path $out 'frames.csv'), "$(Get-Date -Format 'HH:mm:ss'),$name,$choice,$($answer.Substring(3))`n", $utf8)
         $times[$choice] += [double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) })
     }
+    # While the view still turns: its shadows have to keep to what casts them.
+    [void](Send $run "shot $name-3.png")
+    Move-Item (Join-Path $work "$name-3.png") $out -ErrorAction SilentlyContinue
     [void](Send $run 'cstick 0 0')
     $entry.off = Summary $times[0]
     $entry.on = Summary $times[2]
