@@ -27,7 +27,9 @@ switched by a setting.
 - Water and lights are read by `app/src/surroundings_host`, by the offsets under `surroundings_` in each game's `interpolation.toml`.
 - Effects light what is round them: a model drawn without depth that adds to the picture is a light at its place, in the colour the
   picture shows there, unless a lamp of the play state's list stands at it already.
-- Metal is what the game lays a reflection map on (constant 92, a texture mapping of 3). Those draws are made again into a depth
+- Metal is what the game lays a reflection map on (constant 92, a texture mapping of 3), when its texture stages read that map and the
+  map is brighter in its middle than on its rim (`RasterizerVulkan::LooksLikeMetal`). OoT3D gives Link's clothes a map it never reads,
+  and both games light the rims of cloth with a map that is dark in the middle. Those draws are made again into a depth
   image of their own; where it matches the scene's depth the pixel mirrors the scene, tinted by its own colour.
 - The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
   surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
@@ -51,4 +53,6 @@ switched by a setting.
 
 - `tools/publish-build.sh <zip> <what> shading [test-only]` publishes a build whose laptop test takes pictures with each choice at the same spot,
   by day and by night, on the title and paused, and times it off and on by turns.
+- With `scenes on` the core's log also has `[times]`, what each part of the shading takes on the graphics card, and `[shine]`, how each
+  material with a reflection map is textured.
 - `scenes on` on the app's stdin logs the order of the draws, the lights and the projection of each new kind of picture.
