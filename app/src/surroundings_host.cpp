@@ -177,7 +177,7 @@ void SurroundingsHost::addIce(uint32_t play, Settings::SceneSurroundings &out) c
         !emulator_.read(polygons, {reinterpret_cast<uint8_t *>(all.data()), all.size() * sizeof(Polygon)})) {
       return;
     }
-    std::vector<Settings::SceneSurroundings::Triangle> found;
+    std::vector<Triangle> found;
     for (const Polygon &polygon : all) {
       const auto surface = read<std::array<uint32_t, 2>>(surfaces + polygon.type * 8U);
       if ((surface[1] & kMaterialMask) != kIce) {
@@ -190,7 +190,7 @@ void SurroundingsHost::addIce(uint32_t play, Settings::SceneSurroundings &out) c
       }
     }
     if (!found.empty()) {
-      ice_ = std::make_shared<const std::vector<Settings::SceneSurroundings::Triangle>>(std::move(found));
+      ice_ = std::make_shared<const std::vector<Triangle>>(std::move(found));
     }
   }
   out.ice = ice_;

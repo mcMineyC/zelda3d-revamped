@@ -63,7 +63,8 @@ private:
   std::optional<Layout> layout_;
   // The ice of the scene whose collision is at this header, with its count and lists: read once.
   mutable std::array<uint32_t, 5> iceOf_{};
-  mutable std::shared_ptr<const std::vector<Settings::SceneSurroundings::Triangle>> ice_;
+  using Triangle = std::array<std::array<float, 3>, 3>;
+  mutable std::shared_ptr<const std::vector<Triangle>> ice_;
 };
 
 } // namespace z3d::app
