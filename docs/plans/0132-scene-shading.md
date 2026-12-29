@@ -30,7 +30,9 @@ switched by a setting.
 - Metal is what the game lays a reflection map on (constant 92, a texture mapping of 3), when its texture stages read that map and the
   map is brighter in its middle than on its rim (`RasterizerVulkan::LooksLikeMetal`). OoT3D gives Link's clothes a map it never reads,
   and both games light the rims of cloth with a map that is dark in the middle. Those draws are made again into a depth
-  image of their own; where it matches the scene's depth the pixel mirrors the scene, tinted by its own colour.
+  image of their own; where it matches the scene's depth the pixel is metal (`Mirrored`). It is worn metal: normals evened over the flat
+  faces and roughened by the texture, a blurred mirror of the scene added to the game's own look, or sky over ground where nothing is
+  met, and wide highlights with a bright middle. Strong red, green and blue are paint, which mirrors little.
 - The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
   surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
   recorded draw as its own vertex shader places it in view space, and an acceleration structure is built of them for each picture
