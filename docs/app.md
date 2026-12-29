@@ -337,6 +337,9 @@ changes the row the cursor is on.
   lit surfaces: not at all, over what the picture shows, or by rays through the models the game drew.
   The last needs a graphics card that traces rays (`VK_KHR_ray_query` and `VK_EXT_transform_feedback`);
   others get On screen, and the core's log says so. With Shading on Original it does nothing.
+- Bounces per picture (Auto, 1 to 8) is how many ways light thrown on by lit surfaces is followed from each
+  point in a picture. More is less grainy and costs more. Auto is 2 on screen and 1 path traced; with
+  Traced light off it does nothing.
 - Visual quality, the first row of Display, sets the options that cost the most to draw together
   (`kQualities` in `game_options.cpp`); one a game does not have is left out:
 

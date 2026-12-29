@@ -258,7 +258,7 @@ function Tour([string]$game, [string]$pass, [bool]$async, [bool]$cold, [string]$
 # A place's pictures with each choice of the option Shading, then what the last one costs: the same
 # way run with it off and on by turns.
 function Shade($run, [string]$name) {
-    $entry = [ordered]@{ name = $name; off = $null; on = $null; paths = $null }
+    $entry = [ordered]@{ name = $name; off = $null; on = $null; paths = $null; bounces = $null }
     foreach ($choice in 0, 1, 2) {
         [void](Send $run "option shading $choice")
         # The followed light settles over some pictures.
@@ -276,6 +276,15 @@ function Shade($run, [string]$name) {
     [void](Send $run 'run 90')
     [void](Send $run "shot $name-paths.png")
     Move-Item (Join-Path $work "$name-paths.png") $out -ErrorAction SilentlyContinue
+    # As many bounces as there are to choose.
+    [void](Send $run 'option bounces 8')
+    [void](Send $run 'run 20')
+    [void](Send $run "shot $name-bounces.png")
+    Move-Item (Join-Path $work "$name-bounces.png") $out -ErrorAction SilentlyContinue
+    $answer = Send $run 'time 60'
+    $entry.bounces = Summary ([double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) }))
+    Write-Host "  ${name}: path traced, 8 bounces, standing still: p50 $($entry.bounces.p50) p99 $($entry.bounces.p99) over 33: $($entry.bounces.over33)"
+    [void](Send $run 'option bounces 0')
     [void](Send $run 'option tracing 1')
     # By the shading's choice, and 3 for the last one with its light traced through the models.
     $times = @{ 0 = @(); 2 = @(); 3 = @() }

@@ -34,7 +34,9 @@ switched by a setting.
 - The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
   surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
   recorded draw as its own vertex shader places it in view space, and an acceleration structure is built of them for each picture
-  (`vk_scene_paths`). Rays then give the key light's and lamps' shadows, up to two bounces, and what metal and water mirror.
+  (`vk_scene_paths`). Rays then give the key light's and lamps' shadows, light thrown on over up to two surfaces, and what metal and water mirror.
+- The option "Bounces per picture" is how many such ways are followed from each point (`SceneShading::bounces`); 0, Auto, leaves it
+  to `vulkan_scene_lamps.frag`: 2 on screen, 1 path traced.
 - The key light's rays pass through what is drawn only from its other side, as the shadow map does: a room's roof casts no shadow.
 - Rays do not meet draws with an alpha test, whose textures cut holes in them. The shadow map still has those. What rays meet outside
   the picture has its corners' colours and no texture.

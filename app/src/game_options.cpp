@@ -29,6 +29,9 @@ constexpr const char *kWidescreenId = "widescreen";
 constexpr const char *kResolutionId = "resolution";
 constexpr const char *kShadingId = "shading";
 constexpr const char *kTracingId = "tracing";
+constexpr const char *kBouncesId = "bounces";
+// "Auto" (what suits the traced light), then 1 to this.
+constexpr uint8_t kMostBounces = 8;
 // "Auto" (the launch's scale), then 1x to this.
 constexpr uint8_t kMaxResolution = 10;
 constexpr const char *kHudSizeId = "hud_size";
@@ -77,20 +80,20 @@ constexpr std::array kShadings{
             .ocarina = {.occlusion = 0.65F, .shadow = 0.55F, .relief = 0.22F, .glow = 0.25F,
                    .contrast = 0.12F, .saturation = 1.04F, .tone = 0.25F, .vignette = 0.0F,
                    .reflection = 0.7F, .shafts = 0.2F, .mist = 0.08F, .lamps = 0.5F,
-                   .metal = 0.6F, .bounce = 0.35F, .trace = 0},
+                   .metal = 0.6F, .bounce = 0.35F, .trace = 0, .bounces = 0},
             .majora = {.occlusion = 0.75F, .shadow = 0.6F, .relief = 0.26F, .glow = 0.35F,
                    .contrast = 0.18F, .saturation = 1.0F, .tone = 0.4F, .vignette = 0.08F,
                    .reflection = 0.8F, .shafts = 0.35F, .mist = 0.18F, .lamps = 0.65F,
-                   .metal = 0.7F, .bounce = 0.4F, .trace = 0}},
+                   .metal = 0.7F, .bounce = 0.4F, .trace = 0, .bounces = 0}},
     Shading{.label = "Moody",
             .ocarina = {.occlusion = 0.9F, .shadow = 0.75F, .relief = 0.34F, .glow = 0.45F,
                    .contrast = 0.3F, .saturation = 0.96F, .tone = 0.6F, .vignette = 0.16F,
                    .reflection = 0.9F, .shafts = 0.4F, .mist = 0.22F, .lamps = 0.8F,
-                   .metal = 0.85F, .bounce = 0.5F, .trace = 0},
+                   .metal = 0.85F, .bounce = 0.5F, .trace = 0, .bounces = 0},
             .majora = {.occlusion = 1.0F, .shadow = 0.85F, .relief = 0.42F, .glow = 0.65F,
                    .contrast = 0.42F, .saturation = 0.9F, .tone = 1.0F, .vignette = 0.28F,
                    .reflection = 1.0F, .shafts = 0.85F, .mist = 0.6F, .lamps = 1.0F,
-                   .metal = 1.0F, .bounce = 0.6F, .trace = 0}}};
+                   .metal = 1.0F, .bounce = 0.6F, .trace = 0, .bounces = 0}}};
 constexpr std::string_view kMajoraTitle = "0004000000125500";
 
 std::vector<std::string> switchChoices() {
@@ -246,6 +249,17 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
   tracing.choices = {"Off", "On screen", "Path traced"};
   tracing.value = 1;
   items_.push_back(std::move(tracing));
+  Option bounces;
+  bounces.id = kBouncesId;
+  bounces.label = "Bounces per picture";
+  bounces.category = kDisplay;
+  bounces.group = kPictureGroup;
+  // By Settings::SceneShading's bounces. With the traced light off it does nothing.
+  bounces.choices.emplace_back("Auto");
+  for (uint8_t count = 1; count <= kMostBounces; ++count) {
+    bounces.choices.push_back(std::format("{}", count));
+  }
+  items_.push_back(std::move(bounces));
   if (hud) {
     Option size;
     size.id = kHudSizeId;
@@ -432,6 +446,8 @@ void GameOptions::apply(Emulator &emulator, PadInput &pad) const {
     Settings::values.scene_shading = title == kMajoraTitle ? chosen.majora : chosen.ocarina;
     Settings::values.scene_shading->trace =
         std::ranges::find(items_, kTracingId, &Option::id)->value;
+    Settings::values.scene_shading->bounces =
+        std::ranges::find(items_, kBouncesId, &Option::id)->value;
   }
   if (blockCount_ == 0) {
     return;
