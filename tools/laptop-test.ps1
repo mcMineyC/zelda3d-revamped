@@ -261,10 +261,17 @@ function Shade($run, [string]$name) {
     $entry = [ordered]@{ name = $name; off = $null; on = $null }
     foreach ($choice in 0, 1, 2) {
         [void](Send $run "option shading $choice")
-        [void](Send $run 'run 4')
+        # The followed light settles over some pictures.
+        [void](Send $run 'run 20')
         [void](Send $run "shot $name-$choice.png")
         Move-Item (Join-Path $work "$name-$choice.png") $out -ErrorAction SilentlyContinue
     }
+    # The last one without its light followed.
+    [void](Send $run 'option tracing 0')
+    [void](Send $run 'run 4')
+    [void](Send $run "shot $name-untraced.png")
+    Move-Item (Join-Path $work "$name-untraced.png") $out -ErrorAction SilentlyContinue
+    [void](Send $run 'option tracing 1')
     $times = @{ 0 = @(); 2 = @() }
     [void](Send $run 'cstick 26000 0')
     # A first turn that is not counted: what comes into view for the first time is slow by itself.
