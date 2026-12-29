@@ -331,7 +331,12 @@ changes the row the cursor is on.
 - Shading (Original, Enhanced, Moody; `kShadings` in `game_options.cpp`, stronger for Majora's Mask)
   sets the core's `scene_shading`, which the next frame is drawn with: occlusion, short shadows from
   the scene's key light, a glow and a grade, shadow maps, water reflections, light shafts, mist and
-  lamp light, on the 3D scene and not on the HUD (plan 0132).
+  lamp light, on the 3D scene and not on the HUD (plan 0132). Metal mirrors the scene, and effects
+  that glow light what is near them.
+- Traced light (Off, On screen, Path traced) is how the shading follows light from lamps, effects and
+  lit surfaces: not at all, over what the picture shows, or by rays through the models the game drew.
+  The last needs a graphics card that traces rays (`VK_KHR_ray_query` and `VK_EXT_transform_feedback`);
+  others get On screen, and the core's log says so. With Shading on Original it does nothing.
 - Visual quality, the first row of Display, sets the options that cost the most to draw together
   (`kQualities` in `game_options.cpp`); one a game does not have is left out:
 

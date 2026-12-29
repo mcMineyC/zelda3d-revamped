@@ -258,7 +258,7 @@ function Tour([string]$game, [string]$pass, [bool]$async, [bool]$cold, [string]$
 # A place's pictures with each choice of the option Shading, then what the last one costs: the same
 # way run with it off and on by turns.
 function Shade($run, [string]$name) {
-    $entry = [ordered]@{ name = $name; off = $null; on = $null }
+    $entry = [ordered]@{ name = $name; off = $null; on = $null; paths = $null }
     foreach ($choice in 0, 1, 2) {
         [void](Send $run "option shading $choice")
         # The followed light settles over some pictures.
@@ -271,13 +271,20 @@ function Shade($run, [string]$name) {
     [void](Send $run 'run 4')
     [void](Send $run "shot $name-untraced.png")
     Move-Item (Join-Path $work "$name-untraced.png") $out -ErrorAction SilentlyContinue
+    # And through the scene's models; what catches them is still being compiled the first time.
+    [void](Send $run 'option tracing 2')
+    [void](Send $run 'run 90')
+    [void](Send $run "shot $name-paths.png")
+    Move-Item (Join-Path $work "$name-paths.png") $out -ErrorAction SilentlyContinue
     [void](Send $run 'option tracing 1')
-    $times = @{ 0 = @(); 2 = @() }
+    # By the shading's choice, and 3 for the last one with its light traced through the models.
+    $times = @{ 0 = @(); 2 = @(); 3 = @() }
     [void](Send $run 'cstick 26000 0')
     # A first turn that is not counted: what comes into view for the first time is slow by itself.
     [void](Send $run 'time 240')
-    foreach ($choice in 0, 2, 0, 2) {
-        [void](Send $run "option shading $choice")
+    foreach ($choice in 0, 2, 3, 0, 2, 3) {
+        [void](Send $run "option shading $([Math]::Min($choice, 2))")
+        [void](Send $run "option tracing $(if ($choice -eq 3) { 2 } else { 1 })")
         # The change itself is not counted either.
         [void](Send $run 'time 10')
         $answer = Send $run 'time 90'
@@ -292,7 +299,9 @@ function Shade($run, [string]$name) {
     [void](Send $run 'cstick 0 0')
     $entry.off = Summary $times[0]
     $entry.on = Summary $times[2]
-    Write-Host "  ${name}: off p50 $($entry.off.p50) p99 $($entry.off.p99) over 33: $($entry.off.over33); on p50 $($entry.on.p50) p99 $($entry.on.p99) over 33: $($entry.on.over33)"
+    $entry.paths = Summary $times[3]
+    [void](Send $run 'option tracing 1')
+    Write-Host "  ${name}: off p50 $($entry.off.p50) p99 $($entry.off.p99) over 33: $($entry.off.over33); on p50 $($entry.on.p50) p99 $($entry.on.p99) over 33: $($entry.on.over33); path traced p50 $($entry.paths.p50) p99 $($entry.paths.p99) over 33: $($entry.paths.over33)"
     return $entry
 }
 
@@ -452,6 +461,9 @@ foreach ($game in $Games) {
         $made = @($shaded.places)
         $off = ($made | ForEach-Object { $_.off.over33 } | Measure-Object -Sum).Sum
         $on = ($made | ForEach-Object { $_.on.over33 } | Measure-Object -Sum).Sum
+        $core = Join-Path $out "$game-shading-core.log"
+        $rays = (Test-Path $core) -and ([IO.File]::ReadAllText($core) -match '[1-9]\d* triangles for rays')
+        Check "$game light is traced through the models" $rays "path traced frames over 33 ms: $(($made | ForEach-Object { $_.paths.over33 } | Measure-Object -Sum).Sum)"
         Check "$game shading tour" (-not $shaded.failure -and $shaded.exit -eq 0 -and $made.Count -gt 0) "$($made.Count) places, exit $($shaded.exit) $($shaded.failure)"
         Check "$game shading keeps the pace" ($made.Count -gt 0 -and $on -le $off) "frames over 33 ms: on $on, off $off"
         continue

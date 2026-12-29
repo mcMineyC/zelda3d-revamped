@@ -25,6 +25,17 @@ switched by a setting.
 - The key light shows in the air where the shadow map lets it through (shafts), and mist lies low in the colour of the scene's fog.
 - The point lights of the play state's list (torches, lamps, fairies) light the surfaces near them and have a halo.
 - Water and lights are read by `app/src/surroundings_host`, by the offsets under `surroundings_` in each game's `interpolation.toml`.
+- Effects light what is round them: a model drawn without depth that adds to the picture is a light at its place, in the colour the
+  picture shows there, unless a lamp of the play state's list stands at it already.
+- Metal is what the game lays a reflection map on (constant 92, a texture mapping of 3). Those draws are made again into a depth
+  image of their own; where it matches the scene's depth the pixel mirrors the scene, tinted by its own colour.
+- The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
+  surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
+  recorded draw as its own vertex shader places it in view space, and an acceleration structure is built of them for each picture
+  (`vk_scene_paths`). Rays then give the key light's and lamps' shadows, up to two bounces, and what metal and water mirror.
+- The key light's rays pass through what is drawn only from its other side, as the shadow map does: a room's roof casts no shadow.
+- Rays do not meet draws with an alpha test, whose textures cut holes in them. The shadow map still has those. What rays meet outside
+  the picture has its corners' colours and no texture.
 - The effects fade with the scene's fog. The sky is only graded.
 - Where the scene ends: the first flat draw over it after its models, by constant 89's w of the games' model shader and a
   projection without perspective or no depth test. Flat draws in the scene (the sky's, effects) do not end it, nor do any

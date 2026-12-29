@@ -243,7 +243,7 @@ GameOptions::GameOptions(const GameSetup &setup, const Files &files)
   tracing.category = kDisplay;
   tracing.group = kPictureGroup;
   // By Settings::SceneShading's trace. It is part of the shading: with that on Original it is off.
-  tracing.choices = {"Off", "On screen"};
+  tracing.choices = {"Off", "On screen", "Path traced"};
   tracing.value = 1;
   items_.push_back(std::move(tracing));
   if (hud) {
