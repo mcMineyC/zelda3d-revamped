@@ -376,6 +376,13 @@ function Newer([string]$id) {
 function RunTest($build) {
     $script:asked = ''
     $tour.since = $null
+    $began = Get-Date
+    # An earlier test's files of the same names are whole: this one's go beside them, not after them.
+    foreach ($name in @($sent.Keys)) {
+        if ($name -in 'agent.log', 'usage.csv', 'play.log', 'launcher-play.log', 'play-core.log') { continue }
+        $parts[$name] = 1 + $parts[$name]
+        $sent[$name] = 0
+    }
     Remove-Item (Join-Path $Folder 'z3d-test/progress.json') -ErrorAction SilentlyContinue
     $live = Join-Path $build.place 'test.log'
     $shell = (Get-Process -Id $PID).Path
@@ -390,7 +397,8 @@ function RunTest($build) {
     $files = {
         $found = @{ 'test.log' = $live; 'test-errors.log' = "$live.errors"
             'test-core.log' = Join-Path $Folder 'z3d-test/user/Azahar/log/z3d_core.log' }
-        $made = Get-ChildItem -Directory (Join-Path $Folder 'z3d-test') -Filter 'results-*' -ErrorAction SilentlyContinue | Select-Object -Last 1
+        $made = Get-ChildItem -Directory (Join-Path $Folder 'z3d-test') -Filter 'results-*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.CreationTime -ge $began } | Select-Object -Last 1
         if ($made) { Get-ChildItem -File $made.FullName | ForEach-Object { $found[$_.Name] = $_.FullName } }
         $found
     }

@@ -279,6 +279,7 @@ function Shade($run, [string]$name) {
         $times[$choice] += [double[]]@($answer.Substring(3).Split(' ') | ForEach-Object { [double]::Parse($_, $culture) })
     }
     # While the view still turns: its shadows have to keep to what casts them.
+    [void](Send $run 'run 3')
     [void](Send $run "shot $name-3.png")
     Move-Item (Join-Path $work "$name-3.png") $out -ErrorAction SilentlyContinue
     [void](Send $run 'cstick 0 0')
