@@ -39,6 +39,8 @@ switched by a setting.
   their distance, and where that is the picture's the pixel mirrors the scene and the sky, more the flatter it is looked over (`Frozen`).
   The polygons end at once where the games paint ice running out into snow, so the mirror comes up over 70 units from their rim,
   and where it meets nothing it is no darker than the ice.
+  Mountain Village's ice is see-through and not in the depth buffer, so `PositionAt` gives every pass the ice's own surface
+  where that is nearer; without it the lake bed is shaded, in the bank's shadow.
   Ice of actors (blocks, platforms, frozen things) is not in the scene's collision.
 - The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
   surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
