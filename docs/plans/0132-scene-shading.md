@@ -37,6 +37,8 @@ switched by a setting.
   metal (`OfTheRooms`), or the floor mirrors Link's boots as a light patch and the pass takes 6 to 10 ms.
 - Ice: the scene's collision polygons whose footstep material is ice (`SURFACE_MATERIAL_ICE`, both games) are drawn into an image of
   their distance, and where that is the picture's the pixel mirrors the scene and the sky, more the flatter it is looked over (`Frozen`).
+  The polygons end at once where the games paint ice running out into snow, so the mirror comes up over 70 units from their rim,
+  and where it meets nothing it is no darker than the ice.
   Ice of actors (blocks, platforms, frozen things) is not in the scene's collision.
 - The option "Traced light": "On screen" follows light over the depth buffer, for the lamps' shadows and light thrown on by lit
   surfaces, evened out over the last pictures. "Path traced" follows it through the scene's triangles: transform feedback catches each
